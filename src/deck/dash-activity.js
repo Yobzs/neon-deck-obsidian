@@ -13,31 +13,57 @@ Object.assign(DashboardView.prototype, {
     items.sort((a, b2) => b2.t - a.t);
     const today = items.filter((x) => moment(x.t).isSame(moment(), 'day')).length;
     this.recent.badge.setText(today ? `${today} today` : '');
-    if (!this.plugin.activity.size) return; // Tasks and Tickets both off: only the notes list
-    const box = b.createDiv('nd-done-log');
-    if (!items.length) return void box.createDiv({ cls: 'nd-done-empty', text: 'Nothing done yet today' });
+    if (!this.plugin.activity.size) {
+      // Tasks and Tickets both off
+      b.empty();
+      this.doneBox = null;
+      return void emptyState(b, 'Nothing done yet — completed work appears here');
+    }
+    // one list kept between draws: rows are matched by key, only new ones are made (and slide in)
+    let box = this.doneBox;
+    const fresh = !box || !b.contains(box);
+    if (fresh) {
+      b.empty();
+      box = this.doneBox = b.createDiv('nd-done-log');
+    }
+    const old = new Map([...box.children].map((el) => [el.dataset.key, el]));
+    const want = [];
+    const get = (key, make) => {
+      let el = old.get(key);
+      if (!el) {
+        el = make();
+        el.dataset.key = key;
+      }
+      want.push(el);
+      return el;
+    };
+    if (!items.length) get('empty', () => createDiv({ cls: 'nd-done-empty', text: 'Nothing done yet today' }));
     let day = '';
-    const seen = this.doneSeen; // rows drawn last time: only new ones slide in
-    this.doneSeen = new Set();
+    const now = moment();
     for (const x of items.slice(0, 200)) {
       const m = moment(x.t);
       const k = dayKey(m);
       if (k !== day) {
         day = k;
-        const label = m.isSame(moment(), 'day') ? 'Today' : m.isSame(moment().subtract(1, 'day'), 'day') ? 'Yesterday' : moment().diff(m.clone().startOf('day'), 'days') < 7 ? m.format('dddd') : m.format('ddd D MMM');
-        box.createDiv({ cls: 'nd-done-day', text: label });
+        const label = m.isSame(now, 'day') ? 'Today' : m.isSame(now.clone().subtract(1, 'day'), 'day') ? 'Yesterday' : now.diff(m.clone().startOf('day'), 'days') < 7 ? m.format('dddd') : m.format('ddd D MMM');
+        get(`d:${k}`, () => createDiv('nd-done-day')).setText(label); // "Today" becomes "Yesterday" at midnight
       }
-      const key = `${x.kind}|${x.t}|${x.text}`;
-      this.doneSeen.add(key);
-      const r = box.createDiv('nd-done-row' + (x.open ? ' is-clickable' : '') + (seen && !seen.has(key) ? ' is-new' : ''));
-      icon(r, x.kind === 'ticket' ? 'ticket' : 'check', 'nd-ico nd-done-ico');
-      r.createSpan({ cls: 'nd-done-text', text: x.text });
-      if (x.status) r.createSpan({ cls: `nd-done-chip is-${x.status}`, text: x.status === 'done' ? 'Done' : 'Waiting' });
-      if (x.src) r.createSpan({ cls: 'nd-done-src', text: x.src });
-      r.createSpan({ cls: 'nd-done-at', text: m.format('HH:mm') });
-      tip(r, x.text);
-      if (x.open) r.addEventListener('click', (e) => x.open(e));
+      const r = get(`${x.kind}|${x.t}|${x.text}`, () => {
+        const r = createDiv('nd-done-row' + (fresh ? '' : ' is-new'));
+        icon(r, x.kind === 'ticket' ? 'ticket' : 'check', 'nd-ico nd-done-ico');
+        r.createSpan({ cls: 'nd-done-text', text: x.text });
+        if (x.status) r.createSpan({ cls: `nd-done-chip is-${x.status}`, text: x.status === 'done' ? 'Done' : 'Waiting' });
+        if (x.src) r.createSpan({ cls: 'nd-done-src', text: x.src });
+        r.createSpan({ cls: 'nd-done-at', text: m.format('HH:mm') });
+        tip(r, x.text);
+        r.addEventListener('click', (e) => r._open && r._open(e));
+        return r;
+      });
+      r._open = x.open;
+      r.toggleClass('is-clickable', !!x.open);
     }
+    for (const [, el] of old) if (!want.includes(el)) el.remove();
+    want.forEach((el, i) => box.children[i] !== el && box.insertBefore(el, box.children[i] || null));
   },
   /** Activity: a Month view (stats + calendar) and a Week view per week of the month (each day's entries). */
   renderHeat(d) {

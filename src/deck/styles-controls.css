@@ -305,3 +305,23 @@ button.nd-swatch.is-on {
   color: var(--nd-muted);
   margin-right: auto;
 }
+/* Work report modal (2.5.0) */
+.nd-wr-modal {
+  width: min(680px, 92vw);
+}
+.nd-wr-hint {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--nd-muted, var(--text-muted));
+}
+.nd-wr-period {
+  margin-bottom: 10px;
+}
+.nd-wr-modal textarea.nd-wr-text {
+  width: 100%;
+  min-height: 260px;
+  resize: vertical;
+  padding: 12px 14px;
+  border-radius: var(--nd-radius-s, 10px);
+  font: 13px/1.55 var(--nd-mono, var(--font-monospace));
+}

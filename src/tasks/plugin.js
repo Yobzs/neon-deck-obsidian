@@ -91,6 +91,7 @@ class NeonTasks extends Plugin {
       api.unregisterWeekLine('tasks');
       api.unprovide('newNote');
       api.unprovide('goals');
+      api.unprovide('doneTasks');
       api.unregisterExcluded('tasks');
     }
     document.querySelectorAll('.nt-nocat-bar').forEach((el) => el.remove());
@@ -147,6 +148,7 @@ class NeonTasks extends Plugin {
     });
     api.provide('newNote', (folder) => this.newNote(folder));
     api.provide('goals', () => this.recentGoals(3));
+    api.provide('doneTasks', (from, to) => this.doneInRange(from, to));
     this.app.workspace.trigger('neon:goals-changed'); // a dashboard that drew before Tasks started shows its goals now
     api.registerExcluded('tasks', () => [this.settings.backupPath]);
   }

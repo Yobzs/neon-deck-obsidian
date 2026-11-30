@@ -62,6 +62,33 @@ Object.assign(NeonTasks.prototype, {
     this.sourcePaths = new Set(sources.keys());
     return out;
   },
+  /**
+   * Tasks ticked right in notes between from and to (ms), for the Work report: a ✅ date in range, or a ticked
+   * line in a daily note of a day in range. Only notes changed since `from` are read.
+   */
+  async doneInRange(from, to) {
+    const app = this.app;
+    const fromKey = dayKey(from);
+    const toKey = dayKey(to);
+    const out = [];
+    for (const f of app.vault.getMarkdownFiles()) {
+      if (f.stat.mtime < from) continue;
+      const cache = app.metadataCache.getFileCache(f);
+      const lis = cache && cache.listItems ? cache.listItems.filter((li) => li.task && li.task.toLowerCase() === 'x') : [];
+      if (!lis.length || isTicketCache(cache)) continue;
+      const d = dailyDateOf(app, f);
+      const dk = d ? dayKey(d) : null;
+      const lines = (await app.vault.cachedRead(f)).split('\n');
+      for (const li of lis) {
+        const m = (lines[li.position.start.line] || '').match(/^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[[xX]\]\s+(.*)$/);
+        if (!m) continue;
+        const k = (m[1].match(/✅\s*(\d{4}-\d{2}-\d{2})/u) || [])[1] || dk;
+        if (!k || k < fromKey || k > toKey) continue;
+        out.push({ t: Math.max(from, Math.min(moment(k).hour(12).valueOf(), to)), kind: 'task', text: taskMetaless(m[1]) });
+      }
+    }
+    return out;
+  },
   quickPath() {
     const p = this.settings.quickTasksPath;
     return normalizePath(p.endsWith('.md') ? p : p + '.md');

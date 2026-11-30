@@ -23,6 +23,7 @@
         "src/deck/dashboard.js",
         "src/deck/dash-ticker.js",
         "src/deck/dash-activity.js",
+        "src/deck/work-report.js",
         "src/deck/cards-view.js",
         "src/deck/cards-filter.js",
         "src/deck/cards-sidebar.js",

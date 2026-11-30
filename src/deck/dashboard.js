@@ -65,6 +65,7 @@ class DashboardView extends ItemView {
     this.stats = this.place(widget(this.grid, 'nd-w-stats', 'Vault pulse', 'activity'), 'pulse');
     if (this.plugin.settings.showCapture) this.buildCapture(this.grid);
     this.recent = this.place(widget(this.grid, 'nd-w-recent', 'Recently done', 'history'), 'recent');
+    button(this.recent.actions, { icon: 'clipboard-copy', cls: 'nd-icon-btn', title: WR_STRINGS[wrLang()].title, onClick: () => new WorkReportModal(this.plugin).open() });
     button(this.recent.actions, { icon: 'files', cls: 'nd-icon-btn', title: 'Recently touched files', onClick: () => new FileListModal(this.plugin, (this.lastData?.md || []).slice().sort((a, b) => b.stat.mtime - a.stat.mtime), 'Recently touched files').open() });
     this.heat = this.place(widget(this.grid, 'nd-w-heat', 'Activity', 'flame'), 'activity');
     this.heat.body.addClass('nd-act');
@@ -358,10 +359,7 @@ class DashboardView extends ItemView {
     tile(d.editedToday.length, 'edited today', 'var(--nd-go)', () => new FileListModal(this.plugin, d.editedToday, 'Edited today').open(), 'Line: notes edited per day', this.perDay(d.md, (f) => f.stat.mtime));
   }
   renderRecent() {
-    const b = this.recent.body;
-    b.empty();
-    this.renderDoneLog(b);
-    if (!this.plugin.activity.size) emptyState(b, 'Nothing done yet — completed work appears here');
+    this.renderDoneLog(this.recent.body);
   }
 }
 
