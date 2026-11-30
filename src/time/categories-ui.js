@@ -30,9 +30,7 @@ Object.assign(NeonTime.prototype, {
     this.catPainted = [];
   },
   /** Settings section: rename, recolour, reorder, delete, add. `redraw` re-renders the settings tab. */
-  catSettings(el, redrawNow) {
-    // after the click is done: removing the clicked button mid-click makes Obsidian close the settings window
-    const redraw = () => window.setTimeout(redrawNow, 0);
+  catSettings(el, redraw) {
     const list = this.settings.categories;
     new Setting(el).setName('Categories').setHeading();
     el.createDiv({
