@@ -7,14 +7,22 @@
 const PATTERNS = [
   'damascus', 'prism', 'meteorite', 'topo', 'hex', 'datastream', 'blackice',
   'wormhole', 'wireframe', 'hud', 'dunes', 'signal', 'sparkle', 'ridgeline', 'planet', 'orbits', 'sonar', 'glitch', 'zebra',
-  'none',
+  'creation', 'none',
 ];
 const PATTERN_LABEL = {
   damascus: 'Damascus', meteorite: 'Meteorite', topo: 'Topo', prism: 'Prism', hex: 'Hex mesh',
   datastream: 'Datastream', blackice: 'Black ICE', none: 'None',
   wormhole: 'Wormhole', wireframe: 'Wireframe', hud: 'HUD', dunes: 'Dunes', signal: 'Signal', sparkle: 'Sparkle',
   ridgeline: 'Ridgeline', planet: 'Planet', orbits: 'Orbits', sonar: 'Sonar', glitch: 'Glitch', zebra: 'Zebra',
+  creation: 'Creation',
 };
+/** x, y, w, h of a picture with this aspect ratio covering a W x H view */
+function patCover(W, H, aspect) {
+  let w = W;
+  let h = W / aspect;
+  if (h < H) (h = H), (w = H * aspect);
+  return [(W - w) / 2, (H - h) / 2, w, h];
+}
 const STRENGTHS = ['off', 'subtle', 'bold'];
 const STRENGTH_LABEL = { off: 'Off', subtle: 'Subtle', bold: 'Bold' };
 // 10% softer than the first 1.3.0 build (Yobz, 2 Nov)
@@ -91,6 +99,8 @@ class PatternLayer {
       this.dirty = true;
       this.kick();
     });
+    // Obsidian's own light/dark switch: colours change (and Creation bakes its light or dark halftone)
+    this.cssRef = plugin.app.workspace.on('css-change', () => ((this.dirty = true), this.kick()));
     this.kick();
   }
   /** Shared state: the full-screen triangle and blending. Programs come later, one per pattern (program()). */
@@ -137,6 +147,50 @@ class PatternLayer {
     }
     this.progs.set(name, prog);
     return prog;
+  }
+  /** The baked Creation texture, uploaded once per view; null while it is still baking. */
+  texFor(name) {
+    const dark = document.body.hasClass('theme-dark');
+    const key = creationKey(this.plugin, dark);
+    if (this.tex && this.tex.key === key) return this.tex;
+    if (this.texWait !== key) {
+      this.texWait = key;
+      const bake = creationTexture(this.plugin, dark);
+      bake.then(
+        (info) => {
+          if (!this.canvas || this.texWait !== key) return;
+          this.upload(key, info);
+          this.texWait = null;
+          this.kick();
+        },
+        (e) => console.warn('Neon Deck pattern texture', e),
+      );
+    }
+    return null;
+  }
+  upload(key, info) {
+    const gl = this.gl;
+    if (this.tex) gl.deleteTexture(this.tex.gl);
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    if (info.canvas) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, info.canvas);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, info.w, info.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, info.data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.tex = { key, gl: t, info };
+  }
+  /** Where the picture sits (covering the view). */
+  texUniforms(tex, W, H) {
+    const gl = this.gl;
+    const [ix, iy, iw, ih] = patCover(W, H, tex.info.aspect);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex.gl);
+    gl.uniform1i(gl.getUniformLocation(this.used.pr, 'uTex'), 0);
+    gl.uniform4f(gl.getUniformLocation(this.used.pr, 'uImg'), ix, iy, iw, ih);
   }
   seedMeteorite(u) {
     let r = 7;
@@ -240,7 +294,10 @@ class PatternLayer {
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    const prog = this.program(lk.pattern);
+    // the picture pattern: nothing until its texture is baked
+    const tex = PAT_GLSL[lk.pattern] && PAT_GLSL[lk.pattern].tex ? this.texFor(lk.pattern) : null;
+    if (PAT_GLSL[lk.pattern] && PAT_GLSL[lk.pattern].tex && !tex) return;
+    const prog = this.program(tex && tex.info.kind === 'wire' ? 'creationwire' : lk.pattern);
     if (!prog) return;
     if (this.used !== prog) {
       this.used = prog;
@@ -263,6 +320,7 @@ class PatternLayer {
     gl.uniform1f(this.u.uRad, this.radius);
     gl.uniform4fv(this.u.uRects, new Float32Array(rects));
     gl.uniform1f(this.u.uN, n);
+    if (tex) this.texUniforms(tex, W, H);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   destroy() {
@@ -283,6 +341,7 @@ class PatternLayer {
     window.removeEventListener('blur', this.onWake);
     document.removeEventListener('visibilitychange', this.onWake);
     if (this.unsub) this.unsub();
+    if (this.cssRef) this.plugin.app.workspace.offref(this.cssRef);
     if (this.gl) {
       const ext = this.gl.getExtension('WEBGL_lose_context');
       if (ext) ext.loseContext();
