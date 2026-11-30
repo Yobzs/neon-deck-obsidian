@@ -1,0 +1,406 @@
+/* Goals tab + goal tab (2.5.0) */
+.ng-view.view-content {
+  background: var(--nd-bg);
+}
+.ng-view * {
+  box-sizing: border-box;
+}
+.ng-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  z-index: 1;
+  container-type: inline-size; /* narrow layout follows the pane, not the window */
+}
+.ng-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 16px 20px 32px;
+}
+/* header: pill + date on the left, stat tiles on the right */
+.ng-stats {
+  margin-left: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(78px, 1fr));
+  gap: 8px;
+}
+.ng-stat.nd-tile {
+  padding: 7px 12px;
+  border-radius: var(--nd-radius-s, 10px);
+}
+.ng-stat .nd-tile-value {
+  font-size: 18px;
+}
+.ng-stat.is-accent .nd-tile-value {
+  color: var(--nd-accent);
+}
+.ng-panel.nd-card,
+.ng-panel .nd-card-body {
+  overflow: visible;
+}
+/* goals are rows split by hairlines, not boxes inside the card */
+.ng-list,
+.ng-items,
+.ng-logs {
+  display: flex;
+  flex-direction: column;
+}
+.ng-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px auto auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 12px 8px;
+  border-radius: var(--nd-radius-s, 10px);
+  cursor: pointer;
+  transition: background var(--nd-fast, 150ms) ease;
+}
+.ng-row + .ng-row::before,
+.ng-item + .ng-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8px;
+  right: 8px;
+  height: 1px;
+  background: var(--nd-line);
+}
+.ng-row:hover {
+  background: color-mix(in srgb, var(--nd-text) 3%, transparent);
+}
+.ng-row:focus-visible {
+  outline: 2px solid var(--nd-accent);
+  outline-offset: -2px;
+}
+.ng-row.is-done {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: 8px;
+}
+.ng-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ng-name {
+  font-weight: 600;
+  font-size: 14.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ng-row.is-done .ng-name {
+  text-decoration: line-through;
+  color: var(--nd-muted);
+}
+.ng-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 14px;
+  font: 11px var(--nd-mono, var(--font-monospace));
+  color: var(--nd-muted);
+}
+.ng-view button.ng-due {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  height: auto;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ng-view button.ng-due.is-overdue {
+  color: var(--nd-warn, var(--text-error));
+}
+.ng-view button.ng-due:hover {
+  color: var(--nd-text);
+  text-decoration: underline;
+}
+/* hidden: only used to open the native date picker */
+.ng-view input.ng-date {
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* progress: done subgoals / all; the fill scales (transform only, no layout) */
+.ng-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ng-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--nd-text) 9%, transparent);
+  overflow: hidden;
+}
+.ng-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nd-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.5s var(--nd-ease, cubic-bezier(0.2, 0.8, 0.2, 1)), background var(--nd-fast, 150ms) ease;
+}
+.ng-progress.is-full .ng-fill {
+  background: var(--nd-go, var(--nd-accent));
+}
+.ng-progress-label {
+  flex: none;
+  min-width: 34px;
+  text-align: right;
+  font: 11px var(--nd-mono, var(--font-monospace));
+  color: var(--nd-muted);
+}
+.ng-progress.is-empty .ng-progress-label {
+  min-width: 0;
+  color: var(--nd-faint, var(--text-faint));
+}
+/* Finished: quiet until every subgoal is ticked, then the neon fill */
+.ng-view button.ng-finish {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid var(--nd-line);
+  background: transparent;
+  box-shadow: none;
+  color: var(--nd-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--nd-fast, 150ms) ease, color var(--nd-fast, 150ms) ease, box-shadow var(--nd-fast, 150ms) ease;
+}
+.ng-view button.ng-finish:not(:disabled) {
+  border-color: color-mix(in srgb, var(--nd-go, var(--nd-accent)) 70%, var(--nd-line));
+  color: var(--nd-text);
+}
+.ng-view button.ng-finish:not(:disabled):hover {
+  background: color-mix(in srgb, var(--nd-go, var(--nd-accent)) 18%, transparent);
+}
+/* every subgoal ticked: the neon fill says "you can finish this now" */
+.ng-view button.ng-finish.is-ready {
+  border-color: var(--nd-go, var(--nd-accent));
+  background: var(--nd-go, var(--nd-accent));
+  color: var(--nd-on-go, var(--nd-on-accent));
+  box-shadow: 0 0 14px -4px var(--nd-go, var(--nd-accent));
+}
+.ng-view button.ng-finish:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ng-goal-view.is-done button.ng-finish {
+  border-color: var(--nd-line);
+  background: transparent;
+  color: var(--nd-text);
+  box-shadow: none;
+}
+.ng-more,
+.ng-item-btn {
+  opacity: 0.45;
+  transition: opacity var(--nd-fast, 150ms) ease;
+}
+.ng-row:hover .ng-more,
+.ng-more:focus-visible,
+.ng-goal-tools .ng-more,
+.ng-item:hover .ng-item-btn,
+.ng-item-btn:focus-visible {
+  opacity: 1;
+}
+.ng-add {
+  margin-top: 10px;
+}
+.ng-row.is-new,
+.ng-item.is-new,
+.ng-log.is-new {
+  animation: nt-task-in 0.45s var(--nd-ease, cubic-bezier(0.2, 0.8, 0.2, 1)) backwards, nt-task-glow 1.4s ease-out;
+}
+.ng-row.is-leaving,
+.ng-item.is-leaving,
+.ng-log.is-leaving {
+  height: 0 !important;
+  pointer-events: none;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  transform: translateX(10px);
+  overflow: hidden;
+  transition: height 0.24s var(--nd-ease, ease), padding 0.24s var(--nd-ease, ease), opacity 0.18s ease, transform 0.24s var(--nd-ease, ease);
+}
+
+/* one goal in its own tab */
+.ng-goal-head {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.ng-goal-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ng-goal-name {
+  overflow-wrap: anywhere;
+}
+.ng-goal-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 300px;
+}
+.ng-goal-tools .ng-progress {
+  flex: 1;
+  min-width: 140px;
+}
+.ng-goal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.ng-goal-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.ng-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px;
+}
+.ng-view button.ng-tick {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--nd-accent) 60%, var(--nd-line));
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  cursor: pointer;
+  transition: background var(--nd-fast, 150ms) ease, border-color var(--nd-fast, 150ms) ease, color var(--nd-fast, 150ms) ease, transform var(--nd-fast, 150ms) var(--nd-ease, ease);
+}
+.ng-view button.ng-tick:hover {
+  background: color-mix(in srgb, var(--nd-accent) 14%, transparent);
+}
+.ng-view button.ng-tick:active {
+  transform: scale(0.9);
+}
+.ng-item.is-done button.ng-tick {
+  background: var(--nd-go, var(--nd-accent));
+  border-color: var(--nd-go, var(--nd-accent));
+  color: var(--nd-on-go, var(--nd-on-accent));
+}
+.ng-tick svg {
+  width: 13px;
+  height: 13px;
+}
+.is-checklist button.ng-tick {
+  border-radius: 50%;
+}
+.ng-item-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+  cursor: text;
+  transition: color var(--nd-fast, 150ms) ease;
+}
+.ng-item.is-done .ng-item-text {
+  color: var(--nd-muted);
+  text-decoration: line-through;
+}
+.ng-item-when,
+.ng-log-d {
+  font: 10.5px var(--nd-mono, var(--font-monospace));
+  color: var(--nd-faint, var(--text-faint));
+}
+.ng-log-add {
+  margin: 0 0 8px;
+}
+.ng-log {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 6px 4px;
+  font-size: 12.5px;
+}
+.ng-log-icon {
+  align-self: center;
+  display: flex;
+  color: var(--nd-muted);
+}
+.ng-log-icon svg {
+  width: 13px;
+  height: 13px;
+}
+.ng-log.is-sub .ng-log-icon,
+.ng-log.is-check .ng-log-icon,
+.ng-log.is-finish .ng-log-icon {
+  color: var(--nd-go, var(--nd-accent));
+}
+.ng-log.is-finish .ng-log-text {
+  font-weight: 600;
+}
+.ng-log-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 760px) {
+  .ng-stats {
+    margin-left: 0;
+    width: 100%;
+  }
+  .ng-goal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ng-goal-tools {
+    margin-left: 0;
+    width: 100%;
+    min-width: 0;
+  }
+}
+@container (max-width: 560px) {
+  .ng-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* the bar moves under the name */
+  .ng-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: 10px;
+  }
+  .ng-row .ng-progress {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-row.is-new,
+  .ng-item.is-new,
+  .ng-log.is-new {
+    animation: none;
+  }
+  .ng-fill,
+  .ng-row.is-leaving,
+  .ng-item.is-leaving,
+  .ng-log.is-leaving {
+    transition: none;
+  }
+}

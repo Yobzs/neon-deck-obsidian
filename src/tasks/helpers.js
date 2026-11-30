@@ -38,20 +38,7 @@ function taskDisplay(raw) {
   return excerptOf(taskMetaless(raw), 140);
 }
 const VIEW_GOALS = 'neon-goals';
-/** 'YYYY-MM-DD' moved by n days (plain UTC dates: no time zone or DST drift). */
-function dayShift(key, n) {
-  const d = new Date(key + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-/** Days in a row with a check-in, ending today (or yesterday: today's check-in may still come). */
-function goalStreak(log, today) {
-  const days = new Set((log || []).map((x) => x.d));
-  let d = days.has(today) ? today : dayShift(today, -1);
-  let n = 0;
-  while (days.has(d)) (n++, (d = dayShift(d, -1)));
-  return n;
-}
+const VIEW_GOAL = 'neon-goal';
 /** A Progress item (2.3.0) as a goal: its percent becomes the first check-in, 100% means done (issue 85). */
 function fromProgress(p, today, now) {
   const pct = Number(p.pct) || 0;
@@ -63,11 +50,6 @@ function fromProgress(p, today, now) {
     done: pct >= 100 ? now : null,
     log: pct > 0 ? [{ d: today, note: `${pct}% (from Progress)` }] : [],
   };
-}
-/** Markdown line for a goal, used in the backup note. */
-function goalLine(g) {
-  const last = g.log && g.log.length ? g.log.map((x) => x.d).sort().pop() : '';
-  return `- ${g.text}${g.due ? ' · due ' + g.due : ''}${last ? ' · last check-in ' + last : ''}${g.done ? ' · done' : ''}`;
 }
 const TASK_LINK_RE = /(!?)\[\[([^\]|#^]+)(?:[#^][^\]|]*)?(?:\|([^\]]+))?\]\]|(!?)\[([^\]]+)\]\(([^)\s]+)\)/g;
 /** Task text as plain and link parts: [[note]], [[note#h|alias]], [text](note.md). Embeds and web links stay text. */
@@ -107,7 +89,7 @@ function shake(el) {
 const editingIn = (list) => !!(document.activeElement && document.activeElement.matches('.nt-edit') && list.contains(document.activeElement));
 /** Collapse a row out of its list, then remove it. */
 function leaveRow(el) {
-  if (prefersReducedMotion() || !el.hasClass('nt-task')) return el.remove();
+  if (prefersReducedMotion() || !el.matches('.nt-task, .ng-row, .ng-item, .ng-log')) return el.remove();
   el.style.height = `${el.offsetHeight}px`;
   void el.offsetHeight; // start the collapse from the current height
   el.addClass('is-leaving');
@@ -133,6 +115,28 @@ function patchList(list, want) {
     const dy = t0 == null ? 0 : t0 - el.getBoundingClientRect().top;
     if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
   }
+}
+
+/**
+ * Keyed list update: one element per item, rebuilt only when its signature changed; then patchList().
+ * build(item, i) returns a fresh element. New rows get `is-new` unless `first` is true.
+ */
+function patchKeyed(list, items, keyOf, sigOf, build, first) {
+  const old = new Map([...list.children].filter((el) => el.dataset.key && !el.hasClass('is-leaving')).map((el) => [el.dataset.key, el]));
+  const want = items.map((it, i) => {
+    const key = keyOf(it);
+    const sig = sigOf(it);
+    let el = old.get(key);
+    if (el && el.dataset.sig === sig) return el;
+    const fresh = build(it, i);
+    fresh.dataset.key = key;
+    fresh.dataset.sig = sig;
+    if (el) el.replaceWith(fresh);
+    else if (!first) fresh.addClass('is-new');
+    return fresh;
+  });
+  patchList(list, want);
+  return want;
 }
 
 class NewNoteModal extends Modal {

@@ -1,5 +1,4 @@
-/* ---- Goals tab (issues 85, 89): goals with dated check-ins instead of a progress bar ---- */
-const GOAL_DAYS = 28; // days on a goal's check-in timeline
+/* ---- Goals tab: goals with subgoals, a progress bar and a Finished button (2.5.0) ---- */
 /** Open a hidden <input type=date>'s native picker. */
 function openPicker(picker) {
   try {
@@ -9,54 +8,75 @@ function openPicker(picker) {
     picker.click();
   }
 }
+/** Thin progress bar + "3/5" label; set(g) moves the fill with a transform (no redraw). */
+function goalBar(parent) {
+  const el = parent.createDiv('ng-progress');
+  const bar = el.createDiv({ cls: 'ng-bar', attr: { role: 'progressbar', 'aria-valuemin': '0' } });
+  const fill = bar.createDiv('ng-fill');
+  const label = el.createDiv('ng-progress-label');
+  return {
+    el,
+    set(g) {
+      const { done, total } = goalProgress(g);
+      fill.style.transform = `scaleX(${total ? done / total : 0})`;
+      bar.setAttr('aria-valuemax', String(total));
+      bar.setAttr('aria-valuenow', String(done));
+      bar.setAttr('aria-label', total ? `${done} of ${total} subgoals done` : 'No subgoals yet');
+      label.setText(total ? `${done}/${total}` : 'Add subgoals');
+      el.toggleClass('is-empty', !total);
+      el.toggleClass('is-full', !!total && done === total);
+    },
+  };
+}
+/** Due date as a small button that opens the native date picker. */
+function goalDue(parent, onPick) {
+  const btn = parent.createEl('button', { cls: 'ng-due', attr: { type: 'button' } });
+  const picker = parent.createEl('input', { cls: 'ng-date', attr: { type: 'date', tabindex: '-1', 'aria-hidden': 'true' } });
+  picker.addEventListener('change', () => onPick(picker.value || ''));
+  picker.addEventListener('click', (e) => e.stopPropagation());
+  btn.addEventListener('click', (e) => (e.stopPropagation(), openPicker(picker)));
+  return {
+    picker,
+    set(g, today) {
+      picker.value = g.due || '';
+      btn.toggle(!!g.due && !g.done);
+      btn.toggleClass('is-overdue', !!g.due && g.due < today);
+      btn.setText(g.due ? `due ${moment(g.due).format('D MMM')}` : '');
+      btn.setAttr('aria-label', 'Change due date');
+    },
+  };
+}
+/** Run fn at the next midnight (and every one after); returns a stop function. */
+function atMidnight(fn) {
+  let tm = 0;
+  const next = () => (tm = window.setTimeout(() => (fn(), next()), moment().endOf('day').diff(moment()) + 1000));
+  next();
+  return () => window.clearTimeout(tm);
+}
 
 Object.assign(NeonTasks.prototype, {
   openGoals() {
     return activateView(this.app, VIEW_GOALS, 'tab');
   },
-  async addGoal(text) {
-    text = String(text || '').trim();
-    if (!text) return;
-    this.settings.goals.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, due: '', created: Date.now(), done: null, log: [] });
-    await this.globalChanged(); // same emit, save and backup as global tasks
+  /** The goal's own tab; Ctrl/Cmd or middle click = new tab (like tickets). */
+  async openGoal(id, e) {
+    const ws = this.app.workspace;
+    const leaf = e && (e.ctrlKey || e.metaKey || e.button === 1) ? ws.getLeaf('tab') : reusableLeaf(this.app);
+    await leaf.setViewState({ type: VIEW_GOAL, state: { id }, active: true });
+    await ws.revealLeaf(leaf);
   },
-  /** One check-in per day: a second one the same day replaces the note. */
-  async checkIn(g, note, d = dayKey()) {
-    const prev = g.log.find((x) => x.d === d);
-    const old = prev ? prev.note : null;
-    if (prev) prev.note = note;
-    else g.log.push({ d, note });
-    await this.globalChanged();
-    const n = new Notice(createFragment((f) => {
-      f.appendText(prev ? 'Check-in updated · ' : '✦ Checked in · ');
-      f.createEl('a', { text: 'Undo', href: '#' }).addEventListener('click', async (e) => {
-        e.preventDefault();
-        if (prev) prev.note = old;
-        else g.log = g.log.filter((x) => x.d !== d);
-        await this.globalChanged();
-        n.hide();
-      });
-    }), 6000);
-  },
-  async setGoal(g, patch) {
-    Object.assign(g, patch);
-    await this.globalChanged();
-  },
-  async removeGoal(g) {
-    const list = this.settings.goals;
-    const idx = list.indexOf(g);
-    if (idx < 0) return;
-    list.splice(idx, 1);
-    await this.globalChanged();
-    const n = new Notice(createFragment((f) => {
-      f.appendText('Goal deleted · ');
-      f.createEl('a', { text: 'Undo', href: '#' }).addEventListener('click', async (e) => {
-        e.preventDefault();
-        list.splice(Math.min(idx, list.length), 0, g);
-        await this.globalChanged();
-        n.hide();
-      });
-    }), 6000);
+  /** ⋯ menu for a goal, shared by the Goals list and the goal tab. */
+  goalMenu(e, g, picker, { inTab } = {}) {
+    const m = new Menu();
+    if (!inTab) m.addItem((i) => i.setTitle('Open').setIcon('target').onClick(() => this.openGoal(g.id)));
+    m.addItem((i) => i.setTitle('Rename…').setIcon('pencil').onClick(() => new PromptModal(this.app, { title: 'Rename goal', value: g.text, cta: 'Save', onSubmit: (v) => v && v.trim() && this.setGoal(g, { text: v.trim() }) }).open()));
+    if (!g.done) {
+      m.addItem((i) => i.setTitle(g.due ? 'Change due date…' : 'Set due date…').setIcon('calendar').onClick(() => openPicker(picker)));
+      if (g.due) m.addItem((i) => i.setTitle('Clear due date').setIcon('calendar-x').onClick(() => this.setGoal(g, { due: '' })));
+    } else m.addItem((i) => i.setTitle('Reopen').setIcon('rotate-ccw').onClick(() => this.reopenGoal(g)));
+    m.addSeparator();
+    m.addItem((i) => i.setTitle('Delete').setIcon('trash-2').setWarning(true).onClick(() => this.removeGoal(g)));
+    m.showAtMouseEvent(e);
   },
 });
 
@@ -65,7 +85,6 @@ class GoalsView extends ItemView {
     super(leaf);
     this.navigation = true;
     this.plugin = plugin;
-    this.expanded = new Set(); // goals with their notes shown (not "open": that is View.open())
   }
   getViewType() {
     return VIEW_GOALS;
@@ -80,13 +99,15 @@ class GoalsView extends ItemView {
     this.contentEl.empty();
     this.contentEl.addClass('nd-root', 'nd-pattern-host', 'ng-view');
     this.scroller = this.contentEl.createDiv('ng-scroll');
+    this.build();
     this.mountPattern();
     this.registerEvent(this.app.workspace.on('neon-deck:core-ready', () => this.mountPattern()));
     this.registerEvent(this.app.workspace.on('neon-deck:core-unloaded', () => this.unmountPattern()));
-    this.register(this.plugin.onChange(() => this.render()));
-    // a new day: today's dot and the streaks move on
-    this.registerInterval(window.setInterval(() => this.day !== dayKey() && this.render(), 60 * 1000));
-    this.render();
+    this.register(this.plugin.onGoals(() => this.update()));
+    this.register(atMidnight(() => this.update())); // date line, overdue and "due soon" move on
+    this.first = true;
+    this.update();
+    this.first = false;
   }
   async onClose() {
     this.unmountPattern();
@@ -101,42 +122,25 @@ class GoalsView extends ItemView {
     if (this.pattern) this.pattern.destroy();
     this.pattern = null;
   }
-  render() {
-    const sc = this.scroller;
-    if (!sc) return;
-    // typing a new goal: don't wipe the input under the cursor
-    const typing = document.activeElement && document.activeElement.closest('.ng-add') && sc.contains(document.activeElement);
-    const draft = typing ? document.activeElement.value : null;
-    const scroll = sc.scrollTop;
-    sc.empty();
-    this.day = dayKey();
-    const today = this.day;
-    const goals = this.plugin.settings.goals;
-    const active = goals.filter((g) => !g.done);
-    const done = goals.filter((g) => g.done);
-    const root = sc.createDiv('ng-inner');
-
-    // header like the Time tab: name pill, date, and four small stat tiles
+  /** The fixed parts, built once; update() only fills them in, so typing in the add box is never lost. */
+  build() {
+    const root = this.scroller.createDiv('ng-inner');
     const head = root.createDiv('nd-hero ng-head');
     head.createDiv({ cls: 'nd-hero-greet', text: 'Goals' });
-    head.createDiv({ cls: 'nd-hero-date', text: moment().format('dddd D MMM') });
+    this.dateEl = head.createDiv('nd-hero-date');
     const stats = head.createDiv('ng-stats');
-    const weekStart = moment().startOf('isoWeek').format('YYYY-MM-DD');
-    const stat = (v, l, accent) => {
+    const stat = (l, accent) => {
       const t = stats.createDiv('nd-tile ng-stat' + (accent ? ' is-accent' : ''));
-      t.createDiv({ cls: 'nd-tile-value', text: String(v) });
+      const v = t.createDiv({ cls: 'nd-tile-value', text: '0' });
       t.createDiv({ cls: 'nd-tile-label', text: l });
+      return v;
     };
-    stat(`${active.filter((g) => g.log.some((x) => x.d === today)).length}/${active.length}`, 'today', true);
-    stat(active.reduce((n, g) => n + g.log.filter((x) => x.d >= weekStart).length, 0), 'this week');
-    stat(Math.max(0, ...active.map((g) => goalStreak(g.log, today))), 'best streak');
-    stat(done.length, 'done');
+    this.stats = { open: stat('open goals', true), week: stat('subgoals this week'), soon: stat('due soon'), done: stat('done') };
 
-    const card = widget(root, 'ng-panel', 'Active', 'target', 'check in on the days you work on one');
-    card.badge && card.badge.setText(active.length ? String(active.length) : '');
-    const list = card.body.createDiv('ng-list');
-    if (!active.length) emptyState(list, 'No goals yet: add one below ✦');
-    for (const g of active) this.row(list, g);
+    const card = widget(root, 'ng-panel', 'Active', 'target', 'split a goal into subgoals; finish it when all are done');
+    this.activeCard = card;
+    this.empty = emptyState(card.body, 'No goals yet: add one below ✦');
+    this.activeList = card.body.createDiv('ng-list');
     const add = card.body.createDiv('nt-add ng-add');
     const input = add.createEl('input', { cls: 'nd-input', attr: { type: 'text', placeholder: 'Add a goal… (Enter)', 'aria-label': 'New goal' } });
     input.addEventListener('keydown', (e) => {
@@ -146,112 +150,78 @@ class GoalsView extends ItemView {
       input.value = '';
       this.plugin.addGoal(v);
     });
-    if (draft != null) {
-      input.value = draft;
-      input.focus();
-    }
-
-    if (done.length) {
-      const dc = widget(root, 'ng-panel ng-done', 'Done', 'check-circle-2', `${done.length} finished`);
-      const dl = dc.body.createDiv('ng-list');
-      for (const g of done.slice().sort((a, b) => b.done - a.done)) this.row(dl, g);
-    }
-    sc.scrollTop = scroll;
+    this.doneCard = widget(root, 'ng-panel ng-done', 'Done', 'check-circle-2', 'finished');
+    this.doneSub = this.doneCard.head.querySelector('.nd-card-sub');
+    this.doneList = this.doneCard.body.createDiv('ng-list');
   }
-  /** The ⋯ menu: rename, due date, done / reopen, delete. */
-  menu(e, g, picker) {
-    const p = this.plugin;
-    const m = new Menu();
-    m.addItem((i) => i.setTitle('Rename…').setIcon('pencil').onClick(() => new PromptModal(this.app, { title: 'Rename goal', value: g.text, cta: 'Save', onSubmit: (v) => v && p.setGoal(g, { text: v }) }).open()));
-    if (!g.done) {
-      m.addItem((i) => i.setTitle(g.due ? 'Change due date…' : 'Set due date…').setIcon('calendar').onClick(() => openPicker(picker)));
-      if (g.due) m.addItem((i) => i.setTitle('Clear due date').setIcon('calendar-x').onClick(() => p.setGoal(g, { due: '' })));
-      m.addItem((i) => i.setTitle('Mark done').setIcon('circle-check-big').onClick(() => p.setGoal(g, { done: Date.now() })));
-    } else m.addItem((i) => i.setTitle('Reopen').setIcon('rotate-ccw').onClick(() => p.setGoal(g, { done: null })));
-    m.addSeparator();
-    m.addItem((i) => i.setTitle('Delete').setIcon('trash-2').setWarning(true).onClick(() => p.removeGoal(g)));
-    m.showAtMouseEvent(e);
-  }
-  row(list, g) {
-    const p = this.plugin;
-    const today = this.day;
-    const todayLog = g.log.find((x) => x.d === today);
-    const r = list.createDiv('ng-row' + (g.done ? ' is-done' : '') + (todayLog && !g.done ? ' is-today' : ''));
-
-    // left: the check-in button, like a task's checkbox (done goals show a calm tick)
-    const chk = r.createEl('button', { cls: 'ng-check', attr: { type: 'button' } });
-    if (g.done) {
-      setIcon(chk, 'check');
-      chk.setAttr('aria-label', 'Done');
-      chk.disabled = true;
-    } else {
-      setIcon(chk, todayLog ? 'check' : 'plus');
-      chk.setAttr('aria-label', todayLog ? 'Checked in today · edit the note' : 'Check in for today');
-      chk.addEventListener('click', () =>
-        new PromptModal(this.app, { title: `Check in · ${g.text}`, value: todayLog ? todayLog.note : '', placeholder: 'What did you do? (optional)', cta: 'Check in', onSubmit: (v) => p.checkIn(g, v) }).open(),
-      );
+  update() {
+    if (!this.activeList) return;
+    const today = dayKey();
+    const goals = this.plugin.settings.goals;
+    const active = goals.filter((g) => !g.done);
+    const done = goals.filter((g) => g.done).sort((a, b) => b.done - a.done);
+    this.dateEl.setText(moment().format('dddd D MMM'));
+    const weekStart = moment().startOf('isoWeek').valueOf();
+    const soon = moment().add(7, 'days').format('YYYY-MM-DD');
+    this.stats.open.setText(String(active.length));
+    this.stats.week.setText(String(goals.reduce((n, g) => n + g.subgoals.filter((x) => x.done && x.done >= weekStart).length, 0)));
+    this.stats.soon.setText(String(active.filter((g) => g.due && g.due <= soon).length));
+    this.stats.done.setText(String(done.length));
+    this.activeCard.badge.setText(active.length ? String(active.length) : '');
+    this.empty.toggle(!active.length);
+    const key = (g) => g.id;
+    const sig = (g) => (g.done ? 'done' : 'open'); // the row's shape; everything else is set in place below
+    for (const [list, items] of [[this.activeList, active], [this.doneList, done]]) {
+      const rows = patchKeyed(list, items, key, sig, (g) => this.row(list, g.id), this.first);
+      rows.forEach((r, i) => r._set(items[i], today));
     }
-
+    this.doneCard.w.toggle(!!done.length);
+    this.doneSub.setText(`${done.length} finished`);
+  }
+  /** One goal row. Handlers look the goal up by id, so Undo and deletes never act on a stale object. */
+  row(list, id) {
+    const p = this.plugin;
+    const r = list.createDiv({ cls: 'ng-row', attr: { tabindex: '0', role: 'link' } });
     const main = r.createDiv('ng-main');
-    main.createDiv({ cls: 'ng-name', text: g.text });
+    const name = main.createDiv('ng-name');
     const meta = main.createDiv('ng-meta');
-    const picker = r.createEl('input', { cls: 'ng-date', attr: { type: 'date', tabindex: '-1', 'aria-hidden': 'true' } });
-    picker.value = g.due || '';
-    picker.addEventListener('change', () => p.setGoal(g, { due: picker.value || '' }));
-    const streak = goalStreak(g.log, today);
-    const last = g.log.length ? g.log.map((x) => x.d).sort().pop() : '';
-    if (g.done) meta.createSpan({ text: `done ${moment(g.done).format('D MMM YYYY')} · ${g.log.length} check-in${g.log.length === 1 ? '' : 's'}` });
-    else {
-      if (streak > 1) meta.createSpan({ cls: 'ng-streak', text: `${streak}-day streak` });
-      meta.createSpan({ text: last ? (last === today ? 'checked in today' : `last ${moment(last).from(moment(today))}`) : 'no check-ins yet' });
-      if (g.due) {
-        const overdue = g.due < today;
-        const due = meta.createEl('button', { cls: 'ng-due' + (overdue ? ' is-overdue' : ''), text: `due ${moment(g.due).format('D MMM')}`, attr: { type: 'button', 'aria-label': 'Change due date' } });
-        due.addEventListener('click', () => openPicker(picker));
-      }
-    }
-    const notes = g.log.filter((x) => x.note).sort((a, b) => (a.d < b.d ? 1 : -1));
-    const open = this.expanded.has(g.id);
-    if (notes.length) {
-      const tg = meta.createEl('button', { cls: 'ng-toggle', attr: { type: 'button', 'aria-expanded': String(open) } });
-      tg.setText(open ? 'hide notes' : `${notes.length} note${notes.length === 1 ? '' : 's'}`);
-      tg.addEventListener('click', () => {
-        if (open) this.expanded.delete(g.id);
-        else this.expanded.add(g.id);
-        this.render();
-      });
-    }
-
-    // right: the last 28 days as one timeline of bars, today on the right; done goals skip it
-    if (!g.done) {
-      const byDay = new Map(g.log.map((x) => [x.d, x]));
-      const n = g.log.filter((x) => x.d > moment(today).subtract(GOAL_DAYS, 'days').format('YYYY-MM-DD')).length;
-      const tl = r.createDiv('ng-timeline');
-      const strip = tl.createDiv({ cls: 'ng-strip', attr: { role: 'img', 'aria-label': `${n} check-in${n === 1 ? '' : 's'} in the last ${GOAL_DAYS} days` } });
-      const start = moment(today).subtract(GOAL_DAYS - 1, 'days');
-      for (let i = 0; i < GOAL_DAYS; i++) {
-        const day = start.clone().add(i, 'days');
-        const k = day.format('YYYY-MM-DD');
-        const x = byDay.get(k);
-        const bar = strip.createDiv('ng-day' + (x ? ' is-on' : '') + (k === today ? ' is-now' : '') + (day.isoWeekday() === 1 && i ? ' is-week' : ''));
-        bar.setAttr('aria-label', `${k === today ? 'Today' : day.format('ddd D MMM')}${x ? (x.note ? ': ' + x.note : ': checked in') : ''}`);
-      }
-      const cap = tl.createDiv('ng-cap');
-      cap.createSpan({ text: start.format('D MMM') });
-      cap.createSpan({ text: 'today' });
-    }
+    const due = goalDue(meta, (v) => p.goal(id) && p.setGoal(p.goal(id), { due: v }));
+    const info = meta.createSpan('ng-info');
+    const bar = goalBar(r);
+    const fin = r.createEl('button', { cls: 'ng-finish', text: 'Finished', attr: { type: 'button' } });
+    fin.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const g = p.goal(id);
+      if (g && canFinish(g)) p.finishGoal(g);
+    });
     const more = r.createEl('button', { cls: 'nd-icon-btn ng-more', attr: { type: 'button', 'aria-label': 'More' } });
     setIcon(more, 'more-horizontal');
-    more.addEventListener('click', (e) => this.menu(e, g, picker));
-    r.addEventListener('contextmenu', (e) => (e.preventDefault(), this.menu(e, g, picker)));
-
-    if (open && notes.length) {
-      const nl = r.createDiv('ng-notes');
-      for (const x of notes.slice(0, 20)) {
-        const n = nl.createDiv('ng-note');
-        n.createSpan({ cls: 'ng-note-d', text: moment(x.d).format('D MMM') });
-        n.createSpan({ text: x.note });
-      }
-    }
+    const menu = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const g = p.goal(id);
+      if (g) p.goalMenu(e, g, due.picker);
+    };
+    more.addEventListener('click', menu);
+    r.addEventListener('contextmenu', menu);
+    r.addEventListener('click', (e) => p.openGoal(id, e));
+    r.addEventListener('auxclick', (e) => e.button === 1 && p.openGoal(id, e));
+    r.addEventListener('keydown', (e) => e.key === 'Enter' && e.target === r && p.openGoal(id, e));
+    r._set = (g, today) => {
+      r.toggleClass('is-done', !!g.done);
+      name.setText(g.text);
+      r.setAttr('aria-label', `Open goal ${g.text}`);
+      due.set(g, today);
+      const { done, total } = goalProgress(g);
+      const steps = g.checklist.length ? `${g.checklist.filter((x) => x.done).length}/${g.checklist.length} steps` : '';
+      info.setText(g.done ? `done ${moment(g.done).format('D MMM YYYY')}${total ? ` · ${done}/${total} subgoals` : ''}` : steps);
+      bar.el.toggle(!g.done);
+      bar.set(g);
+      fin.toggle(!g.done);
+      fin.disabled = !canFinish(g);
+      fin.toggleClass('is-ready', !!total && done === total);
+      fin.setAttr('aria-label', fin.disabled ? 'Finish all subgoals first' : 'Mark the goal as finished');
+    };
+    return r;
   }
 }

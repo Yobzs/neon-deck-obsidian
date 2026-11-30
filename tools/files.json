@@ -54,14 +54,17 @@
         "src/tasks/helpers.js",
         "src/tasks/settings.js",
         "src/tasks/plugin.js",
+        "src/tasks/goals.js",
         "src/tasks/props.js",
         "src/tasks/widget-global.js",
         "src/tasks/goals-view.js",
+        "src/tasks/goal-view.js",
         "src/tasks/widget-tasks.js",
         "src/tasks/collect.js"
       ],
       "css": [
-        "src/tasks/styles.css"
+        "src/tasks/styles.css",
+        "src/tasks/styles-goals.css"
       ]
     },
     {

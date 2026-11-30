@@ -1,35 +1,60 @@
-// Goal helpers: pure functions used by the Goals tab, the Progress migration and the backup note.
+// Goal helpers: pure functions used by the Goals tab, the goal tab, the migrations and the backup note.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load.mjs';
 
-const G = load('neon-tasks', ['dayShift', 'goalStreak', 'fromProgress', 'goalLine']);
-const log = (...d) => d.map((x) => ({ d: x, note: '' }));
-
-test('dayShift crosses months and years', () => {
-  assert.equal(G.dayShift('2026-03-01', -1), '2026-02-28');
-  assert.equal(G.dayShift('2026-12-31', 1), '2027-01-01');
-});
-
-test('goalStreak counts days in a row up to today or yesterday', () => {
-  assert.equal(G.goalStreak([], '2026-11-24'), 0);
-  assert.equal(G.goalStreak(log('2026-11-24'), '2026-11-24'), 1);
-  assert.equal(G.goalStreak(log('2026-11-22', '2026-11-23'), '2026-11-24'), 2); // today not yet checked in
-  assert.equal(G.goalStreak(log('2026-11-20', '2026-11-22', '2026-11-23', '2026-11-24'), '2026-11-24'), 3); // gap on the 21st
-  assert.equal(G.goalStreak(log('2026-11-21'), '2026-11-24'), 0);
-});
+const G = load('neon-tasks', ['fromProgress', 'goalLine', 'goalSlug', 'migrateGoal', 'goalProgress', 'canFinish']);
+const plain = (o) => JSON.parse(JSON.stringify(o));
 
 test('fromProgress keeps text, due and created; percent becomes a check-in', () => {
   const a = G.fromProgress({ id: 'x', text: 'Read', pct: 0, due: '2026-12-01', created: 5 }, '2026-11-24', 99);
-  assert.deepEqual({ ...a, log: [...a.log] }, { id: 'x', text: 'Read', due: '2026-12-01', created: 5, done: null, log: [] });
+  assert.deepEqual(plain(a), { id: 'x', text: 'Read', due: '2026-12-01', created: 5, done: null, log: [] });
   const b = G.fromProgress({ id: 'y', text: 'Run', pct: 40 }, '2026-11-24', 99);
   assert.equal(b.done, null);
   assert.equal(b.log[0].note, '40% (from Progress)');
-  assert.equal(b.log[0].d, '2026-11-24');
   assert.equal(G.fromProgress({ id: 'z', text: 'Ship', pct: 100 }, '2026-11-24', 99).done, 99);
 });
 
-test('goalLine', () => {
-  assert.equal(G.goalLine({ text: 'A', due: '', log: [], done: null }), '- A');
-  assert.equal(G.goalLine({ text: 'A', due: '2026-12-01', log: log('2026-11-20', '2026-11-22'), done: 7 }), '- A · due 2026-12-01 · last check-in 2026-11-22 · done');
+test('goalSlug: lower-case, dashes, umlauts kept, collisions numbered, empty → id', () => {
+  const taken = new Set();
+  assert.equal(G.goalSlug('Learn  German B2!', taken, 'i1'), 'learn-german-b2');
+  assert.equal(G.goalSlug('Prüfung bestehen', taken, 'i2'), 'prüfung-bestehen');
+  taken.add('run');
+  assert.equal(G.goalSlug('Run', taken, 'i3'), 'run-2');
+  taken.add('run-2');
+  assert.equal(G.goalSlug('run', taken, 'i4'), 'run-3');
+  assert.equal(G.goalSlug('🔥🔥', taken, 'abc'), 'abc');
+});
+
+test('migrateGoal: 2.4.0 goal gets lists, slug, touched; old check-ins become note lines', () => {
+  const taken = new Set();
+  const g = G.migrateGoal({ id: 'a', text: 'Ship it', due: '', created: 10, done: null, log: [{ d: '2026-11-20', note: 'did x' }, { d: '2026-11-21', note: '' }] }, taken);
+  assert.deepEqual(plain(g.subgoals), []);
+  assert.deepEqual(plain(g.checklist), []);
+  assert.equal(g.slug, 'ship-it');
+  assert.ok(taken.has('ship-it'));
+  assert.equal(g.log[0].kind, 'note');
+  assert.equal(g.log[0].d, '2026-11-20'); // kept for a downgrade to 2.4.0
+  assert.ok(g.log[1].t > g.log[0].t);
+  assert.equal(g.touched, g.log[1].t);
+  // a second run changes nothing
+  const before = JSON.stringify(g);
+  G.migrateGoal(g, taken);
+  assert.equal(JSON.stringify(g), before);
+});
+
+test('progress, Finished rule and backup line', () => {
+  const g = G.migrateGoal({ id: 'b', text: 'B', due: '2026-12-01', created: 1, done: null, log: [] }, new Set());
+  assert.ok(G.canFinish(g)); // no subgoals: can be finished directly
+  g.subgoals.push({ id: '1', text: 'one', done: 5 }, { id: '2', text: 'two', done: null });
+  g.checklist.push({ id: '3', text: 'step', done: null });
+  assert.deepEqual(plain(G.goalProgress(g)), { done: 1, total: 2 }); // the checklist doesn't count
+  assert.ok(!G.canFinish(g));
+  assert.equal(G.goalLine(g), '- B · due 2026-12-01 · 1/2 subgoals');
+  g.subgoals[1].done = 6;
+  assert.ok(G.canFinish(g));
+  g.done = 7;
+  assert.ok(!G.canFinish(g));
+  assert.equal(G.goalLine(g), '- B · due 2026-12-01 · 2/2 subgoals · done');
+  assert.equal(G.goalLine({ text: 'A', due: '', subgoals: [], done: null }), '- A');
 });
