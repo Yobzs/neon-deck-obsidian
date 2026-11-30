@@ -30,15 +30,8 @@ class NeonSettingTab extends PluginSettingTab {
       .addDropdown((d) => d.addOptions(STRENGTH_LABEL).setValue(s.patternStrength).onChange((v) => p.setLook({ patternStrength: v })));
     new Setting(containerEl)
       .setName('Pattern motion')
-      .setDesc('The pattern moves. It always pauses when Obsidian is in the background and shows a still frame when your system asks for reduced motion.')
+      .setDesc('The pattern drifts very slowly. It always pauses when Obsidian is in the background and when your system asks for reduced motion.')
       .addToggle((t) => t.setValue(s.patternMotion).onChange((v) => p.setLook({ patternMotion: v })));
-    new Setting(containerEl)
-      .setName('Picture for the Creation pattern')
-      .setDesc('A picture in your vault, turned into a halftone in the theme colours (a fresco works best). Without one, Creation draws two wireframe arms. Never loaded from the web.')
-      .addText((t) => {
-        t.setPlaceholder('Core/Neon/Patterns/creation.png').setValue(s.patternImage || '');
-        t.inputEl.addEventListener('change', () => p.setLook({ patternImage: t.getValue().trim() }));
-      });
     new Setting(containerEl)
       .setName('Light / dark mode')
       .addButton((b) => b.setButtonText('Toggle').onClick(() => p.toggleLightDark()));

@@ -281,9 +281,7 @@ class NeonWrite extends Plugin {
   }
   isLooseImage(f) {
     const dir = this.imageFolder();
-    // Neon's own folder (e.g. the Creation pattern's picture in Core/Neon/Patterns) stays where it is
-    const neon = normalizePath(`${dir.split('/').slice(0, -1).join('/') || 'Core'}/Neon`);
-    return f instanceof TFile && /^(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(f.extension) && !f.path.startsWith(dir + '/') && !f.path.startsWith(neon + '/');
+    return f instanceof TFile && /^(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(f.extension) && !f.path.startsWith(dir + '/');
   }
   onCreate(f) {
     const deck = neonPlugin(this.app, 'neon-deck');

@@ -319,19 +319,6 @@ float zebra(vec2 p,float t){
   float s=smoothstep(-.08,.08,sin(v*3.14159));
   return s*smoothstep(.42,.66,fbm(q*.9+5.+t*.012))*.55;
 }` },
-  // Creation: a picture from the vault as a halftone (dots breathe, the picture drifts a few px); uTex R = dot size, G = edge
-  creation: { a: 'max(dots(px+cDrift(uS),0.)*.85,cEdge(px+cDrift(uS))*.6)', dots: true, noise: true, boost: 1.6, tex: true, glsl: `
-uniform sampler2D uTex;uniform vec4 uImg;
-vec2 cDrift(float t){return vec2(sin(t*.11),cos(t*.083))*6.;}
-float cIn(vec2 uv){return step(0.,uv.x)*step(0.,uv.y)*step(uv.x,1.)*step(uv.y,1.)*smoothstep(0.,.07,min(uv.x,1.-uv.x))*smoothstep(0.,.07,min(uv.y,1.-uv.y));}
-float field(vec2 c,float ph){vec2 uv=(c-uImg.xy)/uImg.zw;return texture2D(uTex,uv).r*cIn(uv)*(1.+.24*(vn(c*.004+vec2(uS*.06,-uS*.04))-.5));}
-float cEdge(vec2 px){vec2 uv=(px-uImg.xy)/uImg.zw;return texture2D(uTex,uv).g*cIn(uv);}` },
-  // Creation without a picture: two wireframe arms that reach toward each other and back
-  creationwire: { a: 'arms(px,t)', boost: 2.6, tex: true, glsl: `
-uniform sampler2D uTex;uniform vec4 uImg;
-float arms(vec2 px,float t){float side=px.x<uImg.x+uImg.z*.545?1.:-1.;
-  vec2 off=vec2(side*(5.+5.*sin(t*.35)),2.5*sin(t*.23+side));vec2 uv=(px-off-uImg.xy)/uImg.zw;
-  return texture2D(uTex,uv).a*step(0.,uv.x)*step(0.,uv.y)*step(uv.x,1.)*step(uv.y,1.);}` },
 };
 /** Full fragment shader for one pattern: shared head, its functions, then the card cut-outs and strength. */
 function patFrag(name) {

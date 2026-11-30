@@ -21,8 +21,8 @@ const THEME_LABEL = {
 };
 const THEME_PATTERN = {
   marathon: 'damascus', cyberpunk: 'prism', calm: 'none', paper: 'topo', night: 'prism', phosphor: 'datastream', blueprint: 'hex', strawberry: 'none', blackice: 'blackice',
-  // Sigil: Glitch until a sigil pattern is approved
-  ultraviolet: 'wireframe', retrofuture: 'hud', hardgrid: 'wormhole', sigil: 'glitch', gothic: 'creation',
+  // Sigil: Glitch until a sigil pattern is approved; Gothic: Manuscript in light mode once it exists, none in dark
+  ultraviolet: 'wireframe', retrofuture: 'hud', hardgrid: 'wormhole', sigil: 'glitch', gothic: 'none',
 };
 
 /** Short lines Claude wrote for the ticker; roughly one in ten items. */
@@ -51,7 +51,6 @@ const DEFAULT_SETTINGS = {
   pattern: 'auto',
   patternStrength: 'subtle',
   patternMotion: true,
-  patternImage: 'Core/Neon/Patterns/creation.png', // the picture the Creation pattern turns into a halftone
   settingsVersion: 3,
   pinnedFolders: [],
   pinOrder: [], // pinned ("!") note paths in the order you dragged them (issue 80)
