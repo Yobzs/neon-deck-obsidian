@@ -335,7 +335,7 @@
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
   background: color-mix(in srgb, var(--nd-go) 14%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--nd-go) 55%, transparent), 0 0 32px -6px var(--nd-go);
   animation: tk-done-pop 0.38s cubic-bezier(0.3, 1.6, 0.5, 1) both;

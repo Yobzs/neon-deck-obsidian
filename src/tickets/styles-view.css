@@ -25,7 +25,7 @@
   white-space: nowrap;
   font: 700 12px var(--nd-mono);
   letter-spacing: 0.04em;
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 button.tk-id {
   border: 0;
@@ -377,7 +377,7 @@ button.tk-id {
   color: var(--nd-faint);
 }
 .tk-ready.is-ok {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tk-date-text {
   margin: 5px 0 6px;

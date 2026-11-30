@@ -124,11 +124,11 @@ Object.assign(DashboardView.prototype, {
       }
       tile([Math.round(weekMin), (x) => fmtMin(Math.round(x))], 'worked this week', 'var(--nd-accent)', `${fmtMin(Math.round(monthMin))} in ${month}${bal ? ` · ${bal > 0 ? '+' : ''}${fmtMin(bal)} balance` : ''}`, `Time tracked in Neon Time this week (week ${now.isoWeek()}, from Monday), automatic and manual`);
       tile(worked, worked === 1 ? 'day worked' : 'days worked', 'var(--nd-info)', null, 'Days with tracked time');
-      tile(tasks, 'tasks done', 'var(--nd-go)', `${tasksMonth} in ${month}`, 'Tasks ticked since Neon Time started counting');
+      tile(tasks, 'tasks done', 'var(--nd-go-ink)', `${tasksMonth} in ${month}`, 'Tasks ticked since Neon Time started counting');
     } else {
       const ts = neonPlugin(this.app, 'neon-tasks');
       const log = ts && ts.settings && ts.settings.doneLog;
-      if (log) tile(log.length, 'tasks done', 'var(--nd-go)', `${log.filter((x) => thisMonth(x.t)).length} in ${month}`, 'Tasks ticked in the last 120 days');
+      if (log) tile(log.length, 'tasks done', 'var(--nd-go-ink)', `${log.filter((x) => thisMonth(x.t)).length} in ${month}`, 'Tasks ticked in the last 120 days');
     }
 
     // tickets (Neon Tickets)

@@ -113,7 +113,7 @@
 .ng-log.is-sub .ng-log-icon,
 .ng-log.is-check .ng-log-icon,
 .ng-log.is-finish .ng-log-icon {
-  color: var(--nd-go, var(--nd-accent));
+  color: var(--nd-go-ink, var(--nd-go, var(--nd-accent)));
 }
 .ng-log.is-finish .ng-log-text {
   font-weight: 600;

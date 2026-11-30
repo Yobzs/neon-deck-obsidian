@@ -590,7 +590,7 @@
 .nd-act-dot.is-task,
 .nd-act-item.is-task .nd-ico {
   background: var(--nd-go);
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .nd-act-dot.is-ticket,
 .nd-act-item.is-ticket .nd-ico {

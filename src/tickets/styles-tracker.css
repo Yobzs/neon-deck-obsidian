@@ -24,7 +24,7 @@
 }
 .tk-counter-n {
   font: 700 40px / 1 var(--nd-font-display);
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tk-counter-l {
   font-size: 13px;
@@ -66,7 +66,7 @@
   color: var(--nd-accent);
 }
 .tk-stat.is-today.has-value .tk-stat-n {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tk-stat.is-waiting {
   cursor: pointer;
@@ -107,7 +107,7 @@
   color: var(--nd-accent);
 }
 .tk-group.is-today .tk-group-title {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tk-row {
   display: flex;
@@ -214,7 +214,7 @@
 .tk-st.s-open { color: var(--nd-info); }
 .tk-st.s-in-progress { color: var(--nd-accent); }
 .tk-st.s-waiting { color: var(--nd-warn); }
-.tk-st.s-done { color: var(--nd-go); }
+.tk-st.s-done { color: var(--nd-go-ink, var(--nd-go)); }
 .tk-pr.p-urgent,
 .tk-pr.p-high { color: var(--nd-accent); }
 .tk-pr.p-low { color: var(--nd-muted); }
@@ -245,7 +245,7 @@
   color: var(--nd-accent);
 }
 .tk-row.is-today .tk-row-due-main {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tk-row-due-date {
   font: 11px var(--nd-mono);
@@ -316,7 +316,7 @@
   color: var(--nd-accent);
 }
 .tk-mini.is-today .tk-mini-due {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tk-mini-text {
   flex: 1;

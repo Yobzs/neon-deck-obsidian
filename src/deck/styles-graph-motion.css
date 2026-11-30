@@ -489,8 +489,9 @@ body.nd-themed .notice {
 }
 .nd-done-ico {
   flex: none;
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
+
 .nd-done-ico svg {
   width: 13px;
   height: 13px;
@@ -523,7 +524,7 @@ body.nd-themed .notice {
   border-radius: 999px;
 }
 .nd-done-chip.is-done {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
   background: color-mix(in srgb, var(--nd-go) 14%, transparent);
 }
 .nd-done-chip.is-waiting {

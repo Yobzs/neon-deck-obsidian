@@ -38,11 +38,11 @@
   transition: background var(--nd-fast, 150ms) ease, border-color var(--nd-fast, 150ms) ease, box-shadow var(--nd-fast, 150ms) ease;
 }
 .nt-check:hover {
-  border-color: var(--nd-go, var(--interactive-accent));
+  border-color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
 }
 .nt-task.is-done .nt-check {
   background: var(--nd-go, var(--interactive-accent));
-  border-color: var(--nd-go, var(--interactive-accent));
+  border-color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
   box-shadow: 0 0 8px color-mix(in srgb, var(--nd-go, var(--interactive-accent)) 45%, transparent);
 }
 .nt-task.is-done .nt-text {
@@ -73,7 +73,7 @@
   color: var(--nd-accent, var(--text-error));
 }
 .nt-due.is-today {
-  color: var(--nd-go, var(--interactive-accent));
+  color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
 }
 .nt-due.is-carried {
   color: var(--nd-warn, var(--text-muted));

@@ -159,7 +159,7 @@
 }
 .tm-w-row.is-live .tm-w-min::before {
   content: '● ';
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tm-w-foot {
   display: flex;
@@ -170,10 +170,10 @@
 .tm-wrapped {
   margin-right: auto;
   font: 600 12px var(--nd-mono);
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .nd-card-badge.is-live {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
   background: transparent;
   /* pulses a few times when tracking starts, then stays lit: endless animations cost a restyle every frame */
   animation: tm-pulse 2.4s ease-in-out 4;
@@ -302,7 +302,7 @@
 }
 .tm-live {
   font: 600 12px var(--nd-mono);
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tm-entry {
   display: flex;
@@ -349,7 +349,7 @@
 .tm-entry-jira {
   flex: none;
   font: 600 12px var(--nd-mono);
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tm-entry-src {
   flex: none;
@@ -357,10 +357,10 @@
   color: var(--nd-faint);
 }
 .tm-entry-src.s-live {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tm-entry.is-live .tm-entry-src {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .tm-entry-acts {
   flex: none;
@@ -515,7 +515,7 @@
   }
 }
 .tm-status.is-running .nd-status-icon {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 
 /* Fallback when the Neon Deck core plugin is off: map the --nd-* tokens to
@@ -629,7 +629,7 @@ body:not(.nd-themed) {
   font: 600 11px var(--nd-mono, monospace);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--nd-go, var(--interactive-accent));
+  color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
   margin-bottom: 4px;
 }
 .tm-work.is-paused {

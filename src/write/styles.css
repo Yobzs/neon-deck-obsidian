@@ -200,11 +200,11 @@ body.nw-fonts.nd-themed .workspace-leaf-content[data-type='markdown'] {
   /* titles take the theme's primary (accent) and secondary colours, alternating by level */
   --inline-title-color: var(--nd-accent);
   --h1-color: var(--nd-accent);
-  --h2-color: var(--nd-go);
+  --h2-color: var(--nd-go-ink, var(--nd-go));
   --h3-color: var(--nd-accent);
-  --h4-color: var(--nd-go);
+  --h4-color: var(--nd-go-ink, var(--nd-go));
   --h5-color: var(--nd-accent);
-  --h6-color: var(--nd-go);
+  --h6-color: var(--nd-go-ink, var(--nd-go));
 }
 /* Phosphor is a terminal look: monospace body text too */
 body.nw-fonts.nd-theme-phosphor {
@@ -401,7 +401,7 @@ body.nw-fonts.nd-themed .print {
   opacity: 1;
 }
 .nw-lock.is-locked {
-  color: var(--nd-go, var(--interactive-accent));
+  color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
 }
 .nw-lock:hover {
   background: color-mix(in srgb, var(--nd-text, var(--text-normal)) 8%, transparent);

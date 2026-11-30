@@ -114,7 +114,7 @@
   --pill-accent: var(--nd-go);
 }
 .nd-pill-btn.chip-revisit:not(.is-on) {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
   border-color: color-mix(in srgb, var(--nd-go) 45%, var(--nd-line));
 }
 .nd-pill-btn.chip-all,
@@ -267,7 +267,7 @@
   white-space: nowrap;
 }
 .nd-ci-when.is-revisit {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 .nd-ci-excerpt {
   font-size: 13px;
@@ -589,7 +589,7 @@
   height: 15px;
 }
 .nd-side-row.needs-revisit .nd-side-count {
-  color: var(--nd-go);
+  color: var(--nd-go-ink, var(--nd-go));
 }
 /* sidebar + cards: folders in shades of the accent (red in Marathon), notes in shades of go (acid lime) */
 .nd-side-pin,

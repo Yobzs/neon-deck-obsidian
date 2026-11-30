@@ -79,7 +79,7 @@ const ACTIVITY_STATS = [
     },
   },
   {
-    id: 'streak', label: 'longest streak', accent: 'var(--nd-go)', how: 'Most days in a row with any activity this month.',
+    id: 'streak', label: 'longest streak', accent: 'var(--nd-go-ink)', how: 'Most days in a row with any activity this month.',
     get(days, month) {
       let best = 0;
       let run = 0;
@@ -92,7 +92,7 @@ const ACTIVITY_STATS = [
     },
   },
   {
-    id: 'ontime', label: 'tasks on time', accent: 'var(--nd-go)', how: 'Ticked tasks with a 📅 date: done on or before it vs after it.',
+    id: 'ontime', label: 'tasks on time', accent: 'var(--nd-go-ink)', how: 'Ticked tasks with a 📅 date: done on or before it vs after it.',
     get(days, month) {
       const xs = [...days.entries()].filter(([k]) => moment(k).isSame(month, 'month')).flatMap(([, x]) => x.tasks.filter((t) => t.due));
       if (!xs.length) return null;
