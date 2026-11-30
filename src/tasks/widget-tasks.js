@@ -33,18 +33,22 @@ Object.assign(NeonTasks.prototype, {
       this.addQuickTask(v);
     });
     button(card.actions, { icon: 'calendar-days', cls: 'nd-icon-btn', title: 'Open today’s note', onClick: async () => openFile(this.app, await ensureToday(this.app)) });
+    // the header (not its buttons) opens the Today tab
+    card.head.addClass('nt-head-link');
+    tip(card.head.querySelector('.nd-card-titles') || card.head, 'Open Today');
+    card.head.addEventListener('click', (e) => !e.target.closest('button, .clickable-icon, .nd-card-actions, .nd-ticks') && this.openToday(e));
     let token = 0;
     let first = true; // the first draw shows rows without the "new" animation
     let count = 0;
     const render = async () => {
       const my = ++token;
-      const items = await this.collectTasks();
+      const todayKey = moment().format('YYYY-MM-DD');
+      const items = (await this.collectTasks()).filter((t) => inCarryWindow(t, todayKey, this.settings.carryDays));
       if (my !== token || !list.isConnected) return;
       if (editingIn(list)) return; // redrawn when the edit ends
       // quick tasks typed a moment ago that the index hasn't seen yet
       const quick = this.quickPath();
       const have = new Set(items.filter((t) => t.quick).map((t) => t.raw));
-      const todayKey = moment().format('YYYY-MM-DD');
       this.pendingQuick = (this.pendingQuick || []).filter((p) => !have.has(p.text) && Date.now() - p.at < 10000);
       for (const p of this.pendingQuick) {
         const file = this.app.vault.getAbstractFileByPath(quick) || { path: quick, basename: 'Quick tasks' };

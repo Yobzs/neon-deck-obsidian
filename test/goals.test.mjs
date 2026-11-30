@@ -74,3 +74,16 @@ test('goalTimeline: oldest first, completions, notes, finish, due marker, cap', 
   assert.equal(ev2.at(-1).overdue, false);
   assert.equal(G2.goalTimeline(g, Array.from({ length: 80 }, (_, i) => ({ path: `${i}`, name: `${i}`, t: 1000 + i })), '2026-11-30', 50).length, 50);
 });
+
+test('Today keeps a 30-day-old open daily task; the widget drops it after carryDays', () => {
+  const H = load('neon-tasks', ['inCarryWindow', 'forToday', 'daysBetween']);
+  const old = { carriedKey: '2026-10-31', group: 'today', quick: false };
+  assert.equal(H.daysBetween('2026-10-31', '2026-11-30'), 30);
+  assert.equal(H.forToday(old), true);
+  assert.equal(H.inCarryWindow(old, '2026-11-30', 14), false);
+  assert.equal(H.inCarryWindow({ ...old, carriedKey: '2026-11-20' }, '2026-11-30', 14), true);
+  assert.equal(H.inCarryWindow({ carriedKey: null }, '2026-11-30', 0), true);
+  assert.equal(H.forToday({ carriedKey: null, group: 'later', quick: false }), false); // tagged note, no date
+  assert.equal(H.forToday({ carriedKey: null, group: 'later', quick: true }), true);
+  assert.equal(H.forToday({ carriedKey: null, group: 'overdue', quick: false }), true);
+});

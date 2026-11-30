@@ -20,7 +20,9 @@ class NeonTasks extends Plugin {
 
     this.registerView(VIEW_GOALS, (leaf) => new GoalsView(leaf, this));
     this.registerView(VIEW_GOAL, (leaf) => new GoalView(leaf, this));
+    this.registerView(VIEW_TODAY, (leaf) => new TodayView(leaf, this));
     this.addCommand({ id: 'open-goals', name: 'Open Goals', callback: () => this.openGoals() });
+    this.addCommand({ id: 'open-today', name: 'Open Today', callback: () => this.openToday() });
     this.addCommand({ id: 'new-note', name: 'New note', callback: () => this.newNote(this.currentFolder()) });
     this.addCommand({
       id: 'fix-properties',
@@ -98,6 +100,7 @@ class NeonTasks extends Plugin {
     await this.saveData(this.settings);
   }
   emit() {
+    this.taskGen = (this.taskGen || 0) + 1; // the next collectTasks() looks again
     for (const fn of this.listeners) fn();
     const api = deckApi(this.app);
     if (api) api.factsChanged();

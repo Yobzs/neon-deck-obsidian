@@ -79,6 +79,12 @@ function taskGroup(raw, daily, todayKey) {
   const due = (raw.match(/📅\s*(\d{4}-\d{2}-\d{2})/u) || [])[1] || null;
   return { due, group: due ? (due < todayKey ? 'overdue' : due === todayKey ? 'today' : 'later') : daily ? 'today' : 'later' };
 }
+/** Whole days between two 'YYYY-MM-DD' keys (UTC dates: no DST drift). */
+const daysBetween = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5);
+/** The dashboard widget keeps carried tasks for carryDays days; the Today tab keeps them until done. */
+const inCarryWindow = (t, todayKey, days) => !t.carriedKey || daysBetween(t.carriedKey, todayKey) <= days;
+/** Tasks the Today tab shows: due today or earlier, today's daily note, carried from earlier days, Quick tasks. */
+const forToday = (t) => t.group !== 'later' || !!t.carriedKey || !!t.quick;
 /** Quick shake, e.g. Enter on an empty add box. */
 function shake(el) {
   el.removeClass('is-shake');

@@ -451,3 +451,36 @@ body:not(.nd-themed) .nd-empty {
     transition: none;
   }
 }
+/* Today tab (2.5.0): tasks left over from earlier days read red until done.
+   --nd-warn is gold in some themes, so red comes from Obsidian (--text-error) unless a theme sets --nd-late. */
+.nt-today-view {
+  --nt-late: var(--nd-late, var(--text-error));
+}
+.nt-today-view .nt-group.is-overdue {
+  color: var(--nt-late);
+}
+.nt-head-link .nd-card-titles {
+  cursor: pointer;
+}
+.nt-head-link .nd-card-titles:hover .nd-card-title {
+  color: var(--nd-accent);
+}
+.nt-task.is-left-over .nt-text {
+  color: var(--nt-late);
+}
+.nt-task.is-left-over .nt-due {
+  color: var(--nt-late);
+  opacity: 0.85;
+}
+.nt-task.is-left-over.is-done .nt-text {
+  color: var(--nd-muted);
+}
+.nt-today-view .ng-stat.is-warn .nd-tile-value {
+  color: var(--nt-late);
+}
+.nt-today-stats {
+  grid-template-columns: repeat(3, minmax(78px, 1fr));
+}
+.nt-today-list {
+  max-height: none;
+}

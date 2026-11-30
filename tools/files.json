@@ -61,7 +61,8 @@
         "src/tasks/goals-view.js",
         "src/tasks/goal-view.js",
         "src/tasks/widget-tasks.js",
-        "src/tasks/collect.js"
+        "src/tasks/collect.js",
+        "src/tasks/today-view.js"
       ],
       "css": [
         "src/tasks/styles.css",

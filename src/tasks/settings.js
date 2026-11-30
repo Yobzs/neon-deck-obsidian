@@ -17,7 +17,7 @@ class NeonTasksSettingTab extends PluginSettingTab {
       .setName('Quick tasks note')
       .setDesc('Where the quick-add box writes. Items stay until you tick them.')
       .addText((t) => t.setValue(s.quickTasksPath).onChange((v) => ((s.quickTasksPath = v.trim() || 'Core/Quick tasks.md'), save())));
-    numSetting(new Setting(containerEl).setName('Carry over unfinished daily tasks (days)').setDesc('Open tasks from earlier daily notes show under Today. 0 = only today’s note.'), s, 'carryDays', 0, 90, save);
+    numSetting(new Setting(containerEl).setName('Carry over unfinished daily tasks (days)').setDesc('Open tasks from earlier daily notes stay on the dashboard widget for this many days (the Today tab keeps them until done). 0 = only today’s note.'), s, 'carryDays', 0, 90, save);
     new Setting(containerEl)
       .setName('Stamp completion date')
       .setDesc('Adds ✅ YYYY-MM-DD when you tick a task on the dashboard (Tasks-plugin compatible).')
