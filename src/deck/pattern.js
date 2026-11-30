@@ -190,13 +190,13 @@ class PatternLayer {
     const fading = m && Math.abs(target - m.s) > 0.01;
     if (m && !fading) m.s = target;
     this.draw();
-    // ~20 fps is plenty for a 40 s loop; idle views draw only on change.
+    // ~30 fps: every pattern moves visibly (2.5.0); a frame costs well under 1 ms. Idle views draw only on change.
     // Only one timer at a time: extra kicks (scroll, mouse) must not start extra loops.
     if ((anim || fading) && !this.timer) {
       this.timer = window.setTimeout(() => {
         this.timer = 0;
         this.kick();
-      }, anim ? 50 : 33);
+      }, 33);
     }
   }
   draw() {

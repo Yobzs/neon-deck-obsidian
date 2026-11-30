@@ -10,7 +10,9 @@ uniform float uAOut;uniform float uAIn;uniform float uRad;uniform vec4 uRects[${
 const float PI=3.14159265;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float sdRR(vec2 p,vec4 r,float rad){vec2 c=r.xy+r.zw*.5;vec2 q=abs(p-c)-r.zw*.5+rad;return length(max(q,0.))+min(max(q.x,q.y),0.)-rad;}
-float lineAA(float d,float w){return 1.-smoothstep(w-.6,w+.6,d);}`;
+float lineAA(float d,float w){return 1.-smoothstep(w-.6,w+.6,d);}
+// a soft light band sweeping diagonally across the view every per seconds (2.5.0: every pattern visibly moves)
+float wave(vec2 p,float t,float per){float d=dot(p,vec2(.8,.6));float pos=fract(t/per)*2800.-700.;return exp(-pow((d-pos)/150.,2.));}`;
 const PAT_NOISE = `float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}`;
 // halftone dot grid over field() (Damascus, Meteorite, Topo, Prism); dots fade in as they grow instead of popping on
@@ -31,7 +33,7 @@ float damascus(vec2 c,float ph){
   float w=c.y/44.+f*2.6+t*1.3+ph/PI;
   return 1.-smoothstep(.02,.11,abs(fract(w)-.5));
 }
-float field(vec2 c,float ph){return damascus(c,ph);}` },
+float field(vec2 c,float ph){return damascus(c,ph)*(1.+.45*wave(c,uS,14.));}` },
   meteorite: { a: 'dots(p,ph)', dots: true, glsl: `
 uniform vec4 uSeeds[16];uniform vec4 uSeeds2[16];
 float lam(vec2 p,float ang,float per,float wt,float off,float ph){
@@ -58,14 +60,16 @@ float meteorite(vec2 c,float ph){
   l=max(l,(1.-smoothstep(2.,7.,edge))*(.42+.14*mg));
   return l;
 }
-float field(vec2 c,float ph){return meteorite(c,ph);}` },
+float field(vec2 c,float ph){return meteorite(c,ph)*(1.+.5*wave(c,uS,16.));}` },
   topo: { a: 'dots(p,ph)', dots: true, glsl: `
 float topo(vec2 c,float ph){
   float n=sin(c.x/210.+sin(c.y/170.)*1.3+.4*sin(ph))+sin(c.y/150.-c.x/330.+.3*cos(ph))+.6*sin((c.x+c.y)/95.+ph)+.5*sin(c.x/57.-c.y/83.);
   float d=abs(fract(n*2.2)-.5);
   return 1.-smoothstep(.0,.07,d);
 }
-float field(vec2 c,float ph){return topo(c,ph);}` },
+// a pulse ripples outward along the contours from a slowly drifting centre
+float field(vec2 c,float ph){vec2 o=vec2(700.+320.*sin(uS*.05),520.+220.*cos(uS*.037));float rp=mod(uS*80.,1800.);
+  return min(1.4,topo(c,ph)*(1.+.9*exp(-pow((length(c-o)-rp)/90.,2.))));}` },
   prism: { a: 'dots(p,ph)', dots: true, glsl: `
 float prism(vec2 c,float ph){
   // three layers of isometric cubes, near (big, bright, fast) to far; the first cube hit hides the ones behind
@@ -99,8 +103,10 @@ float prism(vec2 c,float ph){
   }
   return 0.;
 }
-float field(vec2 c,float ph){return prism(c,ph);}` },
-  hex: { a: 'hexmesh(p,ph)', glsl: `
+float field(vec2 c,float ph){return prism(c,ph)*(1.+.5*wave(c,uS,12.));}` },
+  hex: { a: 'hexmesh(p+vec2(uS*7.,uS*3.),ph)*(1.+1.6*hexRing(p,uS))+.12*hexRing(p,uS)', glsl: `
+// a ring of light spreading from a point that wanders
+float hexRing(vec2 p,float t){vec2 o=vec2(500.+400.*sin(t*.043),400.+300.*sin(t*.031+1.));return exp(-pow((length(p-o)-mod(t*95.,1900.))/55.,2.));}
 float hexmesh(vec2 p,float ph){
   float s=26.;vec2 r=vec2(1.,1.7320508);vec2 h=r*.5*s;
   vec2 a=mod(p,r*s)-h;vec2 b=mod(p-h,r*s)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;vec2 id=p-g;
@@ -110,7 +116,7 @@ float hexmesh(vec2 p,float ph){
   float hs=h21(floor(id/s*7.)+.5);float lit=step(.94,hs)*(.6+.4*sin(ph+hs*40.));
   return max(rim*edge*fade,lit*.8*(1.-rim));
 }` },
-  datastream: { a: 'datastream(p,ph)', glsl: `
+  datastream: { a: 'datastream(p,ph)*(1.+.8*wave(vec2(p.y*1.25,0.),uS,9.))', glsl: `
 float datastream(vec2 p,float ph){
   float row=floor(p.y/12.);float rh=h21(vec2(row,3.1));float dir=rh>.5?1.:-1.;
   float x=p.x+dir*ph/(2.*PI)*16.*8.*(1.+floor(rh*3.));
@@ -121,7 +127,7 @@ float datastream(vec2 p,float ph){
   float scan=step(mod(p.y,4.),1.)*.25;
   return max(max(glyph*(.5+.5*rh),bars*.6),scan);
 }` },
-  blackice: { a: 'blackice(p,ph)', boost: 2.6, glsl: `
+  blackice: { a: 'blackice(p,ph)*(1.+1.1*wave(p,uS,11.))', boost: 2.6, glsl: `
 // Black ICE: a low-poly mesh whose corners drift, so the triangles keep stretching and re-forming.
 // Each grid corner moves on its own slow loop; every cell is two triangles sharing its corners.
 vec3 iceV(vec2 c,float ph){
@@ -157,7 +163,7 @@ float blackice(vec2 p,float ph){
   }
   return 0.;
 }` },
-  wormhole: { a: 'wormhole(px,t*.157)', boost: 2.6, glsl: `
+  wormhole: { a: 'wormhole(px,t*.3)', boost: 2.6, glsl: `
 // WORMHOLE: perspective grid tunnel, rings flow inward one ring per loop
 float wormhole(vec2 p,float ph){
   vec2 C=vec2(uView.x*.62,uView.y*.58);vec2 d=p-C;float r=length(d)+1.;float a=atan(d.y,d.x)+.12*sin(ph);
@@ -174,7 +180,7 @@ float globe(vec2 p,vec2 c,float R,float ph,float tilt){
   if(rr>1.)return ring;
   float z=sqrt(1.-rr);vec3 v=vec3(q,z);
   float ct=cos(tilt),st=sin(tilt);v=vec3(v.x,ct*v.y-st*v.z,st*v.y+ct*v.z);
-  float ang=ph/12.;float ca=cos(ang),sa=sin(ang);v=vec3(ca*v.x+sa*v.z,v.y,-sa*v.x+ca*v.z);
+  float ang=ph/3.;float ca=cos(ang),sa=sin(ang);v=vec3(ca*v.x+sa*v.z,v.y,-sa*v.x+ca*v.z);
   float lat=asin(clamp(v.y,-1.,1.));float lon=atan(v.x,v.z);
   float st15=PI/12.;float px=1./(R*max(z,.18));
   float fl=fract(lat/st15);float fo=fract(lon/st15);
@@ -210,10 +216,10 @@ float hud(vec2 p,float t){float ph=t*.157;
   dunes: { a: 'dunes(p,t)', noise: true, boost: 2.2, glsl: `
 // DUNES: wind-blown sand ripples, noise-warped, patchy, drifting (never tiles)
 float dunes(vec2 p,float t){
-  vec2 q=p*.0025;float w=fbm(q+vec2(t*.012,t*.004));
+  vec2 q=p*.0025;float w=fbm(q+vec2(t*.03,t*.01));
   float v=p.y*.045+9.*w+2.*sin(p.x*.004+t*.05);float f=fract(v);float dpx=min(f,1.-f)/.07;
   float th=.35+1.1*vn(q*3.+5.);
-  return lineAA(dpx,th)*smoothstep(.32,.62,fbm(q*.8+3.1+t*.006));
+  return lineAA(dpx,th)*smoothstep(.32,.62,fbm(q*.8+3.1+t*.015));
 }` },
   signal: { a: 'signal(px,t)', noise: true, boost: 2.6, glsl: `
 // SIGNAL: oscilloscope traces with noisy envelopes and rare spikes, scrolling at different speeds
@@ -257,15 +263,15 @@ float ridgeline(vec2 p,float t){
 float planet(vec2 p,float t){
   vec2 c=vec2(uView.x*.8,uView.y*.28);float R=230.;vec2 q=(p-c)/R;float rr=dot(q,q);
   float g=6.;vec2 cell=floor(p/g)*g+g*.5;vec2 qc=(cell-c)/R;float val=0.;
-  if(dot(qc,qc)<1.){float z=sqrt(1.-dot(qc,qc));float lon=atan(qc.x,z)+t*.01;
-    float band=.5+.5*sin(qc.y*16.+3.*fbm(vec2(lon*1.5+t*.02,qc.y*5.)));
+  if(dot(qc,qc)<1.){float z=sqrt(1.-dot(qc,qc));float lon=atan(qc.x,z)+t*.04;
+    float band=.5+.5*sin(qc.y*16.+3.*fbm(vec2(lon*1.5+t*.06,qc.y*5.)));
     float light=clamp(dot(normalize(vec3(qc,z)),normalize(vec3(-.5,-.5,.7))),0.,1.);
     val=band*(.25+.75*light);}
   float dot_=1.-smoothstep(val*g*.45-.6,val*g*.45+.6,distance(p,cell));
   vec2 rq=q*mat2(cos(.35),-sin(.35),sin(.35),cos(.35));float er=length(rq/vec2(1.9,.32));
   vec2 AB=vec2(1.9,.32);vec2 u=rq/AB;float gr=length((u/max(er,.001))/AB)/R;
   float ring=lineAA(abs(er-1.)/gr,.6);float ring2=lineAA(abs(er-1.12)/gr,.4)*.6;if(rr<1.&&rq.y<0.){ring=0.;ring2=0.;}
-  vec2 mc=c+vec2(cos(t*.05),sin(t*.05)*.35)*R*2.3;float moon=lineAA(abs(distance(p,mc)-14.),.6);
+  vec2 mc=c+vec2(cos(t*.18),sin(t*.18)*.35)*R*2.3;float moon=lineAA(abs(distance(p,mc)-14.),.6);
   return max(dot_*smoothstep(1.02,.98,sqrt(rr)),max(max(ring,ring2),moon));
 }` },
   orbits: { a: 'orbits(px,t)', boost: 2.6, glsl: `
@@ -308,10 +314,10 @@ float glitch(vec2 p,float t){
   zebra: { a: 'zebra(p,t)', noise: true, glsl: `
 // ZEBRA: liquid zebra/marble stripes in drifting patches (filled, so kept faint)
 float zebra(vec2 p,float t){
-  vec2 q=p*.0016;float w=fbm(q*1.3+vec2(t*.008,-t*.005));
-  float v=(p.x*.6+p.y)*.018+7.*w+1.5*sin(q.y*6.+t*.03);
+  vec2 q=p*.0016;float w=fbm(q*1.3+vec2(t*.03,-t*.02));
+  float v=(p.x*.6+p.y)*.018+7.*w+1.5*sin(q.y*6.+t*.09);
   float s=smoothstep(-.08,.08,sin(v*3.14159));
-  return s*smoothstep(.42,.66,fbm(q*.9+5.+t*.004))*.55;
+  return s*smoothstep(.42,.66,fbm(q*.9+5.+t*.012))*.55;
 }` },
 };
 /** Full fragment shader for one pattern: shared head, its functions, then the card cut-outs and strength. */
