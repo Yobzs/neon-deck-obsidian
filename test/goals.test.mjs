@@ -58,3 +58,19 @@ test('progress, Finished rule and backup line', () => {
   assert.equal(G.goalLine(g), '- B · due 2026-12-01 · 2/2 subgoals · done');
   assert.equal(G.goalLine({ text: 'A', due: '', subgoals: [], done: null }), '- A');
 });
+
+test('goalTimeline: oldest first, completions, notes, finish, due marker, cap', () => {
+  const G2 = load('neon-tasks', ['goalTimeline', 'migrateGoal']);
+  const g = G2.migrateGoal({ id: 'c', text: 'C', due: '2026-11-25', created: 100, done: null, log: [{ d: '2026-11-20', note: 'old check-in' }] }, new Set());
+  g.subgoals.push({ id: 's1', text: 'one', done: Date.parse('2026-11-22T10:00:00') }, { id: 's2', text: 'two', done: null });
+  g.checklist.push({ id: 'k1', text: 'step', done: Date.parse('2026-11-21T10:00:00') });
+  g.log.push({ d: '2026-11-22', t: Date.parse('2026-11-22T10:00:00'), kind: 'sub', note: 'one', ref: 's1' }); // not shown twice
+  const ev = G2.goalTimeline(g, [{ path: 'a.md', name: 'A', t: Date.parse('2026-11-23T09:00:00') }], '2026-11-30');
+  assert.deepEqual([...ev.map((x) => x.kind)], ['start', 'note', 'check', 'sub', 'link', 'due']);
+  assert.equal(ev.at(-1).overdue, true);
+  g.done = Date.parse('2026-11-24T12:00:00'); // 2.4.0 goal done without a finish log line
+  const ev2 = G2.goalTimeline(g, [], '2026-11-30');
+  assert.ok(ev2.some((x) => x.kind === 'finish'));
+  assert.equal(ev2.at(-1).overdue, false);
+  assert.equal(G2.goalTimeline(g, Array.from({ length: 80 }, (_, i) => ({ path: `${i}`, name: `${i}`, t: 1000 + i })), '2026-11-30', 50).length, 50);
+});

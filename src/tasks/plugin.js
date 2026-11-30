@@ -65,6 +65,7 @@ class NeonTasks extends Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.ready = Date.now();
       this.registerEvent(this.app.vault.on('create', (f) => this.onCreate(f)));
+      this.goalIndexStart();
       this.hookCore();
       this.updateBar();
       this.maybeRestore();

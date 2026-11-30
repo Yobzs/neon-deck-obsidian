@@ -110,6 +110,13 @@ class GoalView extends ItemView {
     const entries = g.log.slice().sort((a, b) => b.t - a.t).slice(0, GOAL_LOG_MAX);
     u.logEmpty.toggle(!entries.length);
     patchKeyed(u.logList, entries, (x) => `${x.t}|${x.kind}|${x.ref || ''}`, () => 'l', (x) => this.logRow(u.logList, x), this.first);
+    const files = this.plugin.goalNotes(g);
+    u.notes.badge.setText(files.length ? String(files.length) : '');
+    u.notesHint.setText(files.length ? '' : `Tag a note with #goal/${g.slug} to link it here.`);
+    u.notesHint.toggle(!files.length);
+    patchKeyed(u.notesList, files.slice(0, GOAL_LOG_MAX), (f) => f.path, (f) => f.path, (f) => this.noteRow(u.notesList, f), this.first);
+    const notes = files.map((f) => ({ path: f.path, name: f.basename, t: this.plugin.noteCreated(f) }));
+    patchKeyed(u.tlList, goalTimeline(g, notes, today), (x) => `${x.t}|${x.kind}|${x.path || x.text}`, (x) => `${x.text}|${x.overdue ? 1 : 0}`, (x) => this.tlRow(u.tlList, x), this.first);
     this.first = false;
   }
   showGone() {
@@ -168,7 +175,12 @@ class GoalView extends ItemView {
     });
     const logEmpty = emptyState(log.body, 'Ticked subgoals and your notes show up here');
     const logList = log.body.createDiv('ng-logs');
-    return { name, due, info, bar, fin, subs, steps, logList, logEmpty, right };
+    const notes = widget(right, 'ng-panel ng-notes-card', 'Linked notes', 'link', 'notes tagged with this goal');
+    const notesHint = notes.body.createDiv('ng-hint');
+    const notesList = notes.body.createDiv('ng-linked');
+    const tl = widget(root, 'ng-panel ng-timeline-card', 'Timeline', 'git-commit-vertical', 'oldest first');
+    const tlList = tl.body.createDiv('ng-tl');
+    return { name, due, info, bar, fin, subs, steps, logList, logEmpty, notes, notesHint, notesList, tlList };
   }
   /** Subgoals or checklist card; update(g) patches its rows in place. */
   items(parent, which, title, icon, sub, placeholder, emptyText) {
@@ -254,6 +266,35 @@ class GoalView extends ItemView {
       if (txt.isConnected) txt.setText(it.text);
       when.setText(it.done ? moment(it.done).format('D MMM') : '');
     };
+    return r;
+  }
+  /** A linked note: click opens it (Ctrl/Cmd = new tab), hover shows Obsidian's page preview. */
+  noteRow(list, f) {
+    const r = list.createEl('a', { cls: 'ng-note-link', href: f.path, attr: { 'data-href': f.path } });
+    const ic = r.createSpan('ng-log-icon');
+    setIcon(ic, 'file-text');
+    r.createSpan({ cls: 'ng-log-text', text: f.basename });
+    r.createSpan({ cls: 'ng-log-d', text: moment(f.stat.mtime).format('D MMM') });
+    r.addEventListener('click', (e) => (e.preventDefault(), openFile(this.app, f, e)));
+    r.addEventListener('auxclick', (e) => e.button === 1 && (e.preventDefault(), openFile(this.app, f, e)));
+    r.addEventListener('mouseover', (e) => this.app.workspace.trigger('hover-link', { event: e, source: 'preview', hoverParent: this, targetEl: r, linktext: f.path, sourcePath: '' }));
+    return r;
+  }
+  tlRow(list, x) {
+    const r = list.createDiv(`ng-tl-row is-${x.kind}${x.overdue ? ' is-overdue' : ''}`);
+    r.createSpan('ng-tl-dot');
+    r.createSpan({ cls: 'ng-tl-d', text: moment(x.t).format('D MMM YYYY') });
+    const label = { start: 'Started', sub: 'Subgoal', check: 'Step', note: 'Note', finish: '', reopen: '', link: 'Note linked', due: x.overdue ? 'Overdue' : 'Due' }[x.kind];
+    const txt = r.createSpan({ cls: 'ng-tl-text' });
+    if (label && x.kind !== 'start' && x.kind !== 'due') txt.createSpan({ cls: 'ng-tl-kind', text: label });
+    txt.appendText(x.kind === 'due' ? label : x.text);
+    if (x.path) {
+      r.addClass('is-clickable');
+      r.addEventListener('click', (e) => {
+        const f = this.app.vault.getAbstractFileByPath(x.path);
+        if (f instanceof TFile) openFile(this.app, f, e);
+      });
+    }
     return r;
   }
   logRow(list, x) {

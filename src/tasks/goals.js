@@ -41,6 +41,22 @@ function goalLine(g) {
   return `- ${g.text}${g.due ? ' · due ' + g.due : ''}${total ? ` · ${done}/${total} subgoals` : ''}${g.done ? ' · done' : ''}`;
 }
 
+/**
+ * A goal's history, oldest first: start, ticked subgoals/steps, log notes, finish/reopen, linked notes
+ * (notes: [{ path, name, t }]) and the due date. Only the newest `max` events are kept.
+ */
+function goalTimeline(g, notes, today, max = 50) {
+  const ev = [{ t: g.created, kind: 'start', text: 'Started' }];
+  for (const x of g.subgoals) if (x.done) ev.push({ t: x.done, kind: 'sub', text: x.text });
+  for (const x of g.checklist) if (x.done) ev.push({ t: x.done, kind: 'check', text: x.text });
+  for (const x of g.log) if (x.kind === 'note' || x.kind === 'finish' || x.kind === 'reopen') ev.push({ t: x.t, kind: x.kind, text: x.kind === 'note' ? x.note || 'Checked in' : x.kind === 'finish' ? 'Finished' : 'Reopened' });
+  if (g.done && !g.log.some((x) => x.kind === 'finish')) ev.push({ t: g.done, kind: 'finish', text: 'Finished' });
+  for (const n of notes) ev.push({ t: n.t, kind: 'link', text: n.name, path: n.path });
+  if (g.due) ev.push({ t: Date.parse(`${g.due}T23:59:00`), kind: 'due', text: 'Due', overdue: !g.done && g.due < today });
+  ev.sort((a, b) => a.t - b.t);
+  return ev.slice(-max);
+}
+
 Object.assign(NeonTasks.prototype, {
   goal(id) {
     return this.settings.goals.find((g) => g.id === id) || null;
@@ -52,17 +68,21 @@ Object.assign(NeonTasks.prototype, {
   /** Save after a goal change. Not emit(): that rescans every task note and redraws the dashboard ticker. */
   async goalsChanged(g) {
     if (g) g.touched = Date.now();
+    this.goalNotify();
+    await this.saveSettings();
+    if (!this._backupSoon) this._backupSoon = debounce(() => this.writeBackup(), 15000, true);
+    this._backupSoon();
+  },
+  /** Tell open goal views and the dashboard (Totals) that goals or their linked notes changed. */
+  goalNotify() {
     for (const fn of this.goalListeners || []) {
       try {
         fn();
       } catch (e) {
-        console.error('Neon Tasks: goal view update failed', e); // never stops the save below
+        console.error('Neon Tasks: goal view update failed', e); // never stops a save
       }
     }
     this.app.workspace.trigger('neon:goals-changed');
-    await this.saveSettings();
-    if (!this._backupSoon) this._backupSoon = debounce(() => this.writeBackup(), 15000, true);
-    this._backupSoon();
   },
   goalUndo(text, undo) {
     const n = new Notice(createFragment((f) => {

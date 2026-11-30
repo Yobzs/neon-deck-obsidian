@@ -213,8 +213,12 @@ class GoalsView extends ItemView {
       r.setAttr('aria-label', `Open goal ${g.text}`);
       due.set(g, today);
       const { done, total } = goalProgress(g);
-      const steps = g.checklist.length ? `${g.checklist.filter((x) => x.done).length}/${g.checklist.length} steps` : '';
-      info.setText(g.done ? `done ${moment(g.done).format('D MMM YYYY')}${total ? ` · ${done}/${total} subgoals` : ''}` : steps);
+      const nn = p.goalNotes(g).length;
+      const bits = [];
+      if (g.done) bits.push(`done ${moment(g.done).format('D MMM YYYY')}`, total ? `${done}/${total} subgoals` : '');
+      else if (g.checklist.length) bits.push(`${g.checklist.filter((x) => x.done).length}/${g.checklist.length} steps`);
+      if (nn) bits.push(`${nn} note${nn === 1 ? '' : 's'}`);
+      info.setText(bits.filter(Boolean).join(' · '));
       bar.el.toggle(!g.done);
       bar.set(g);
       fin.toggle(!g.done);

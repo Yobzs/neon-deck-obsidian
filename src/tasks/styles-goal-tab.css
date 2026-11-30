@@ -1,0 +1,235 @@
+/* One goal in its own tab (2.5.0) */
+/* one goal in its own tab */
+.ng-goal-head {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.ng-goal-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ng-goal-name {
+  overflow-wrap: anywhere;
+}
+.ng-goal-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 300px;
+}
+.ng-goal-tools .ng-progress {
+  flex: 1;
+  min-width: 140px;
+}
+.ng-goal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.ng-goal-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.ng-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 8px;
+}
+.ng-view button.ng-tick {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--nd-accent) 60%, var(--nd-line));
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  cursor: pointer;
+  transition: background var(--nd-fast, 150ms) ease, border-color var(--nd-fast, 150ms) ease, color var(--nd-fast, 150ms) ease, transform var(--nd-fast, 150ms) var(--nd-ease, ease);
+}
+.ng-view button.ng-tick:hover {
+  background: color-mix(in srgb, var(--nd-accent) 14%, transparent);
+}
+.ng-view button.ng-tick:active {
+  transform: scale(0.9);
+}
+.ng-item.is-done button.ng-tick {
+  background: var(--nd-go, var(--nd-accent));
+  border-color: var(--nd-go, var(--nd-accent));
+  color: var(--nd-on-go, var(--nd-on-accent));
+}
+.ng-tick svg {
+  width: 13px;
+  height: 13px;
+}
+.is-checklist button.ng-tick {
+  border-radius: 50%;
+}
+.ng-item-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+  cursor: text;
+  transition: color var(--nd-fast, 150ms) ease;
+}
+.ng-item.is-done .ng-item-text {
+  color: var(--nd-muted);
+  text-decoration: line-through;
+}
+.ng-item-when,
+.ng-log-d {
+  font: 10.5px var(--nd-mono, var(--font-monospace));
+  color: var(--nd-faint, var(--text-faint));
+}
+.ng-log-add {
+  margin: 0 0 8px;
+}
+.ng-log {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 6px 4px;
+  font-size: 12.5px;
+}
+.ng-log-icon {
+  align-self: center;
+  display: flex;
+  color: var(--nd-muted);
+}
+.ng-log-icon svg {
+  width: 13px;
+  height: 13px;
+}
+.ng-log.is-sub .ng-log-icon,
+.ng-log.is-check .ng-log-icon,
+.ng-log.is-finish .ng-log-icon {
+  color: var(--nd-go, var(--nd-accent));
+}
+.ng-log.is-finish .ng-log-text {
+  font-weight: 600;
+}
+.ng-log-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* linked notes + timeline (items 3, 4) */
+.ng-hint {
+  font-size: 12.5px;
+  color: var(--nd-muted);
+}
+.ng-linked {
+  display: flex;
+  flex-direction: column;
+}
+.ng-goal-view a.ng-note-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--nd-text);
+  text-decoration: none;
+  transition: background var(--nd-fast, 150ms) ease;
+}
+.ng-goal-view a.ng-note-link:hover {
+  background: color-mix(in srgb, var(--nd-text) 5%, transparent);
+  color: var(--nd-link, var(--nd-accent));
+}
+/* a dotted rail with one dot per event */
+.ng-tl {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 4px;
+}
+.ng-tl::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 9px;
+  border-left: 2px dotted color-mix(in srgb, var(--nd-text) 22%, transparent);
+}
+.ng-tl-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px 96px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 12px;
+  padding: 5px 4px 5px 0;
+  font-size: 12.5px;
+}
+.ng-tl-row.is-clickable {
+  cursor: pointer;
+}
+.ng-tl-row.is-clickable:hover .ng-tl-text {
+  color: var(--nd-link, var(--nd-accent));
+}
+.ng-tl-dot {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--nd-surface, var(--background-primary));
+  border: 2px solid color-mix(in srgb, var(--nd-text) 35%, transparent);
+}
+.ng-tl-row.is-sub .ng-tl-dot,
+.ng-tl-row.is-check .ng-tl-dot,
+.ng-tl-row.is-finish .ng-tl-dot {
+  background: var(--nd-go, var(--nd-accent));
+  border-color: var(--nd-go, var(--nd-accent));
+}
+.ng-tl-row.is-link .ng-tl-dot,
+.ng-tl-row.is-start .ng-tl-dot {
+  border-color: var(--nd-accent);
+}
+.ng-tl-row.is-due .ng-tl-dot {
+  border-radius: 2px;
+  transform: rotate(45deg);
+  border-color: var(--nd-warn, var(--text-error));
+}
+.ng-tl-row.is-overdue .ng-tl-text,
+.ng-tl-row.is-due .ng-tl-text {
+  color: var(--nd-warn, var(--text-error));
+}
+.ng-tl-row.is-finish .ng-tl-text {
+  font-weight: 600;
+}
+.ng-tl-d {
+  font: 10.5px var(--nd-mono, var(--font-monospace));
+  color: var(--nd-faint, var(--text-faint));
+}
+.ng-tl-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ng-tl-kind {
+  margin-right: 8px;
+  font: 10px var(--nd-mono, var(--font-monospace));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nd-muted);
+}
+.ng-tl-row.is-new,
+.ng-note-link.is-new {
+  animation: nt-task-in 0.45s var(--nd-ease, cubic-bezier(0.2, 0.8, 0.2, 1)) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-tl-row.is-new,
+  .ng-note-link.is-new {
+    animation: none;
+  }
+}
