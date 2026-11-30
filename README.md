@@ -7,9 +7,9 @@ One Obsidian plugin as a personal command centre: dashboard, tasks, tickets, aut
 | Module | What it does |
 |---|---|
 | **Neon Deck** | Dashboard, themes, live patterns, quick capture, card explorer, note graph |
-| **Neon Tasks** | Tasks widget, Global tasks, Goals tab, New note card, Fix properties |
+| **Neon Tasks** | Tasks widget, Today tab, Global tasks, Goals with subgoals, New note card, Fix properties |
 | **Neon Tickets** | Ticket pop-up, templates, reminders, self-writing log, PDF export |
-| **Neon Time** | Active time per category, workday timer, daily Time Log notes |
+| **Neon Time** | Active time per category (your own categories), workday timer, daily Time Log notes |
 | **Neon Write** | Table picker, resizable table columns, slash menu, selection toolbar, lockable callouts, page breaks |
 | **Neon Study** | Study tab: topic tree, research list, quiz cards, link suggestions |
 
@@ -20,14 +20,16 @@ All six are modules of one plugin; switch any off in *Settings → Neon Deck mod
 ### Dashboard
 - Totals, Vault pulse, Recently done, Activity (month/week + day pop-up), Tasks, Global tasks, Tickets and Time today on one page that fits any window.
 - One main pane: a nav list in the left sidebar (Dashboard, Cards, Tickets, Time, Graph) switches it; Back / Forward move between notes.
-- 9 themes, each light and dark, with a live background pattern (pauses when unfocused or with *Reduce motion*).
+- 14 themes, each light and dark, and 19 animated background patterns, chosen in the *Look* picker with a live preview (patterns pause when unfocused; *Reduce motion* shows a still frame).
+- *Recently done* writes a Work report (Berichtsheft) of the day, week or last 7 days to copy.
 - Quick capture (`Ctrl+Shift+Space`) to Task, Global task, Ticket or Time entry.
 - Card explorer with category chips and *Revisit* reminders. Notes and folders starting with `!` are pinned: on top, in their own colour.
 
 ### Tasks
 - Open tasks from notes tagged `tasks`, today's daily note and a Quick tasks note, grouped Overdue · Today · Later.
+- Today tab: today's tasks plus everything left open on earlier days, in red until done.
 - Global tasks for things not tied to a note, with a daily backup.
-- Goals tab: check in on the days you work on a goal (optional note), with a 28-day timeline, streak and notes.
+- Goals: subgoals with a progress bar and a Finished button; each goal has its own tab with a checklist, log, timeline and the notes tagged `#goal/<name>`. The three goals worked on most lately show on Totals.
 - Edit (pencil) or delete (×, with Undo) any task on hover; global tasks reorder by drag.
 
 ### Tickets
@@ -40,7 +42,7 @@ All six are modules of one plugin; switch any off in *Settings → Neon Deck mod
 <img src="docs/screenshots/time-widget.png" alt="Time today widget" width="293" align="right">
 
 - Counts active time only while you work in a note; stops after an idle time.
-- Category from checkbox properties (`projects`, `school`, `admin`, `operations`) or tags; `untracked: true` is never logged.
+- Category from checkbox properties (`projects`, `school`, `admin`, `operations`, or your own categories) or tags; `untracked: true` is never logged.
 - Donut against your workday target, overtime, weekly/monthly balance, editable entries with Undo.
 - Start day / Pause / End day, Add time and Log break (`930`, `9:30` both work).
 - One Time Log note per day (`Core/Time Log/YYYY-MM-DD.md`), written for an AI agent to pass on to Jira.
@@ -81,7 +83,7 @@ Requires Obsidian 1.5.0+, desktop. Coming from 1.x (six plugins)? Turn the old o
 - Check: `node --test test/*.test.mjs` and `node tools/check.mjs dist`.
 - Release: bump `src/kernel/manifest.json` and `versions.json`, build, attach the three dist files to a GitHub release, then run **Actions → Package installer** for the ZIP.
 
-Latest release notes: [2.4.0](docs/release-notes/2.4.0.md). Older notes are in the git history.
+Latest release notes: [2.5.0](docs/release-notes/2.5.0.md). Older notes are in the git history.
 
 ## License
 
