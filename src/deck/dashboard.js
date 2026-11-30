@@ -106,6 +106,7 @@ class DashboardView extends ItemView {
         debounce(() => (this.renderTicker(), this.renderTotals()), 500, true),
       ),
     );
+    this.registerEvent(this.app.workspace.on('neon:goals-changed', () => this.renderTotalsGoals()));
     // the ticker stands still and swaps to the next few facts every 10 s
     this.registerInterval(window.setInterval(() => this.nextTicker(), 10000));
     this.register(this.plugin.onLook(() => this.syncLook()));

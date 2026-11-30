@@ -88,9 +88,11 @@ class NeonTasks extends Plugin {
       api.unregisterActivity && api.unregisterActivity('tasks');
       api.unregisterWeekLine('tasks');
       api.unprovide('newNote');
+      api.unprovide('goals');
       api.unregisterExcluded('tasks');
     }
     document.querySelectorAll('.nt-nocat-bar').forEach((el) => el.remove());
+    this.app.workspace.trigger('neon:goals-changed'); // Totals hides its goals block
   }
   async saveSettings() {
     await this.saveData(this.settings);
@@ -141,6 +143,8 @@ class NeonTasks extends Plugin {
       return n ? [`${n} task${n === 1 ? '' : 's'} done`] : [];
     });
     api.provide('newNote', (folder) => this.newNote(folder));
+    api.provide('goals', () => this.recentGoals(3));
+    this.app.workspace.trigger('neon:goals-changed'); // a dashboard that drew before Tasks started shows its goals now
     api.registerExcluded('tasks', () => [this.settings.backupPath]);
   }
   doneOn(m) {

@@ -64,8 +64,16 @@ Object.assign(DashboardView.prototype, {
     if (!this.totals) return;
     d = d || this.lastData || this.plugin.collectVaultData();
     const b = this.totals.body;
-    b.empty();
-    const tiles = b.createDiv('nd-tiles nd-totals' + (this.totalsShown ? '' : ' is-intro'));
+    // tiles and the goals block are separate: a goal change only touches the goals block
+    if (!this.totalsTiles || !b.contains(this.totalsTiles)) {
+      b.empty();
+      this.totalsTiles = b.createDiv('nd-tiles nd-totals');
+      this.totalsGoals = b.createDiv({ cls: 'nd-tgoals', attr: { 'aria-label': 'Goals worked on lately' } });
+      this.renderTotalsGoals();
+    }
+    const tiles = this.totalsTiles;
+    tiles.empty();
+    tiles.toggleClass('is-intro', !this.totalsShown);
     this.totalsShown = true;
     let i = 0;
     /** value: a number, or [number, format] for minutes and the like; numbers count up when they change */
@@ -135,5 +143,41 @@ Object.assign(DashboardView.prototype, {
     // notes (vault)
     const created = d.md.filter((f) => thisMonth(f.stat.ctime)).length;
     tile(d.md.length, 'notes', 'var(--nd-text)', `${created} created in ${month}`, 'Notes in the vault, without excluded folders');
+  },
+  /** Up to 3 open goals worked on lately (from Neon Tasks' 'goals' service): name, due, progress. Patched in place. */
+  renderTotalsGoals() {
+    const box = this.totalsGoals;
+    if (!box) return;
+    const svc = this.plugin.services.get('goals');
+    let goals = [];
+    try {
+      goals = svc ? svc() || [] : [];
+    } catch (e) {
+      console.error('Neon Deck goals', e);
+    }
+    box.toggle(!!goals.length);
+    const old = new Map([...box.children].map((el) => [el.dataset.id, el]));
+    const want = goals.map((g) => {
+      let r = old.get(g.id);
+      if (!r) {
+        r = createEl('button', { cls: 'nd-tgoal', attr: { type: 'button' } });
+        r.dataset.id = g.id;
+        const top = r.createDiv('nd-tgoal-top');
+        top.createSpan('nd-tgoal-name');
+        top.createSpan('nd-tgoal-due');
+        r.createDiv('nd-tgoal-bar').createDiv('nd-tgoal-fill');
+        r.addEventListener('click', (e) => r._open && r._open(e));
+      }
+      r._open = g.open;
+      r.querySelector('.nd-tgoal-name').setText(g.text);
+      const due = r.querySelector('.nd-tgoal-due');
+      due.setText(g.due ? moment(g.due).format('D MMM') : '');
+      due.toggleClass('is-overdue', !!g.overdue);
+      r.querySelector('.nd-tgoal-fill').style.transform = `scaleX(${g.total ? g.done / g.total : 0})`;
+      r.setAttr('aria-label', `${g.text}${g.total ? `, ${g.done} of ${g.total} subgoals` : ''}${g.due ? `, due ${g.due}` : ''}`);
+      return r;
+    });
+    for (const [, el] of old) if (!want.includes(el)) el.remove();
+    want.forEach((el, i) => box.children[i] !== el && box.insertBefore(el, box.children[i] || null));
   },
 });

@@ -341,8 +341,15 @@
   gap: 8px;
 }
 /* totals card: left column, top two rows. Tiles share the card's height; the first spans both columns. */
+/* body = tiles + (when there are open goals) the goals block; the card keeps its grid height */
+.nd-w-totals .nd-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .nd-totals {
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(min-content, 1fr);
@@ -698,4 +705,74 @@
   margin-bottom: 0;
   padding-bottom: 0;
   border-bottom: 0;
+}
+/* Totals: up to 3 goals worked on lately (2.5.0) */
+.nd-tgoals {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--nd-line);
+}
+.nd-root button.nd-tgoal {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch; /* Obsidian centres button content */
+  gap: 4px;
+  width: 100%;
+  height: auto;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--nd-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--nd-fast, 150ms) ease;
+}
+.nd-root button.nd-tgoal:hover {
+  background: color-mix(in srgb, var(--nd-text) 5%, transparent);
+}
+.nd-tgoal-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.nd-tgoal-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.nd-tgoal-due {
+  flex: none;
+  font: 10.5px var(--nd-mono, var(--font-monospace));
+  color: var(--nd-muted);
+}
+.nd-tgoal-due.is-overdue {
+  color: var(--nd-warn, var(--text-error));
+}
+.nd-tgoal-bar {
+  height: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--nd-text) 9%, transparent);
+  overflow: hidden;
+}
+.nd-tgoal-fill {
+  height: 100%;
+  background: var(--nd-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.5s var(--nd-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-tgoal-fill {
+    transition: none;
+  }
 }

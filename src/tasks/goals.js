@@ -84,6 +84,17 @@ Object.assign(NeonTasks.prototype, {
     }
     this.app.workspace.trigger('neon:goals-changed');
   },
+  /** Open goals worked on most lately (goal edits or a linked note's change), for the dashboard's Totals card. */
+  recentGoals(n) {
+    const today = dayKey();
+    const seen = (g) => Math.max(g.touched || 0, ...this.goalNotes(g).map((f) => f.stat.mtime));
+    return this.settings.goals
+      .filter((g) => !g.done)
+      .map((g) => [g, seen(g)])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n)
+      .map(([g]) => ({ id: g.id, text: g.text, due: g.due, overdue: !!g.due && g.due < today, ...goalProgress(g), open: (e) => this.openGoal(g.id, e) }));
+  },
   goalUndo(text, undo) {
     const n = new Notice(createFragment((f) => {
       f.appendText(text + ' · ');
