@@ -27,3 +27,18 @@ test('the 2.5.0 themes define every token, incl. the 7 category colours and --nd
       for (const k of need) assert.match(block, new RegExp(`--nd-${k}:`), `${t} ${mode} --nd-${k}`);
     }
 });
+
+test('patterns: every one has a label and a shader; the dot-grid ones define field()', () => {
+  const P = load('neon-deck', ['PATTERNS', 'PATTERN_LABEL', 'PAT_GLSL', 'patFrag']);
+  for (const p of P.PATTERNS) {
+    assert.ok(P.PATTERN_LABEL[p], `${p} label`);
+    if (p === 'none') continue;
+    const e = P.PAT_GLSL[p];
+    assert.ok(e && e.glsl && e.a, `${p} shader`);
+    if (e.dots) assert.match(e.glsl, /float field\(/, `${p} field()`);
+    const src = P.patFrag(p);
+    assert.match(src, /void main\(\)/);
+    // noise helpers only where used (smaller shaders)
+    assert.equal(/float vn\(/.test(src), /\b(vn|fbm)\(/.test(e.glsl), `${p} noise`);
+  }
+});
