@@ -98,7 +98,7 @@ Object.assign(NeonTime.prototype, {
       '- `date` — the day.',
       '- `total_min` — minutes worked: the category minutes added up, or the workday timer (Start day to End day minus breaks) when that is longer.',
       '- `untracked_min` — workday minutes not covered by a category; `break_min` — breaks in the workday (not counted as worked).',
-      '- `projects_min`, `school_min`, `admin_min`, `operations_min`, `other_min` — active minutes per category (`other` = notes without a category).',
+      `- ${TIME_CATS.map((k) => '`' + k + '_min`').join(', ')} — active minutes per category (\`other\` = notes without a category, or one that was deleted).`,
       `- \`target_min\` — ${target} on weekdays (${fmtMin(target)}), 0 on weekends. \`overtime_min\` — time past the target.`,
       '- `synced` — set to `true` once the day has been sent to Jira. Neon Time keeps it, unless entries change afterwards, then it goes back to `false`.',
       '',

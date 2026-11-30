@@ -2,15 +2,8 @@
 /* Card explorer                                                       */
 /* ------------------------------------------------------------------ */
 
-const CARD_CHIPS = [
-  ['all', 'All'],
-  ['school', 'School'],
-  ['projects', 'Projects'],
-  ['operations', 'Operations'],
-  ['admin', 'Admin'],
-  ['revisit', 'Revisit'],
-  ['untracked', 'Untracked'],
-];
+/** Filter chips: All, one per time category (they can change in Neon Time), Revisit, Untracked. */
+const cardChips = () => [['all', 'All'], ...CATS.map((k) => [k, CAT_LABEL[k]]), ['revisit', 'Revisit'], ['untracked', 'Untracked']];
 
 class CardsView extends ItemView {
   constructor(leaf, plugin) {
@@ -71,6 +64,8 @@ class CardsView extends ItemView {
     this.build();
     const re = debounce(() => this.refresh(0, true), 250, true);
     this.registerEvent(this.app.vault.on('create', re));
+    // category chips and tags follow the list in Neon Time
+    this.registerEvent(this.app.workspace.on('neon:categories-changed', () => this.refresh && this.refresh(0, true, true)));
     this.registerEvent(this.app.vault.on('delete', re));
     this.registerEvent(
       this.app.vault.on('rename', (f, old) => {

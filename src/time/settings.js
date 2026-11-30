@@ -14,12 +14,13 @@ class NeonTimeSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName('Tracking').setHeading();
     new Setting(containerEl)
       .setName('Track time automatically')
-      .setDesc('Counts while a note is the focused tab and you type, scroll or click in it. Category comes from the projects / school / admin / operations checkbox (or tag). untracked: true notes are never logged.')
+      .setDesc('Counts while a note is the focused tab and you type, scroll or click in it. Category comes from the ' + CATS.join(' / ') + ' checkbox (or tag). untracked: true notes are never logged.')
       .addToggle((t) => t.setValue(s.tracking).onChange((v) => p.setTracking(v)));
     numSetting(new Setting(containerEl).setName('Idle cutoff (minutes)').setDesc('Time keeps counting while you are in another app. After this long without typing, scrolling or clicking in Obsidian it stops at your last activity, and the idle time is dropped.'), s, 'idleMin', 1, 120, () => (save(), p.readmeSoon()));
     numSetting(new Setting(containerEl).setName('End an idle workday after (hours)').setDesc('A started workday ends by itself at your last activity after this long without input in Obsidian.'), s, 'workIdleH', 1, 12, () => save());
     numSetting(new Setting(containerEl).setName('Workday (hours)').setDesc('Weekday target. Time past it counts as overtime. Weekend time is all overtime.'), s, 'dayHours', 1, 16, () => (save(), p.emit(), p.readmeSoon()));
     numSetting(new Setting(containerEl).setName('Wrap up shows (minutes before the target)'), s, 'wrapLead', 0, 240, save);
+    p.catSettings(containerEl, () => this.display());
     new Setting(containerEl).setName('Log notes').setHeading();
     new Setting(containerEl)
       .setName('Write a log note per day')

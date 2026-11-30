@@ -19,7 +19,7 @@ const TASKS_DEFAULTS = {
 const SYSTEM_FOLDERS = ['Time Log', 'Neon', 'Templates', 'Core/Time Log', 'Core/Neon', 'Core/Templates'];
 const PROP_ORDER = [
   'type', 'title', 'ticket', 'status', 'priority', 'tags', 'aliases',
-  'projects', 'school', 'admin', 'operations', 'untracked',
+  'untracked', // the time categories (cats) go right before this one
   'created', 'due', 'remind', 'completed', 'waiting_on', 'follow_up', 'waiting_since', 'jira', 'cover',
 ];
 const TASK_LINE_RE = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[ \]\s+(.*)$/;
@@ -258,9 +258,11 @@ class NewNoteModal extends Modal {
 function reorderProps(fm) {
   const entries = Object.entries(fm);
   for (const [k] of entries) delete fm[k];
+  const u = PROP_ORDER.indexOf('untracked');
+  const order = [...PROP_ORDER.slice(0, u), ...CATS, ...PROP_ORDER.slice(u)];
   const rank = (k) => {
-    const i = PROP_ORDER.indexOf(k);
-    return i < 0 ? PROP_ORDER.length : i;
+    const i = order.indexOf(k);
+    return i < 0 ? order.length : i;
   };
   entries
     .map((e, i) => [e, i])

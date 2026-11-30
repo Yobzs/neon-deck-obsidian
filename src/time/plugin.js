@@ -14,6 +14,11 @@ class NeonTime extends Plugin {
       this.settings.idleRule = 2;
     }
     this.days = this.settings.days;
+    // 2.5.0: the category list lives here; a copy, so saved data never shares the built-in array
+    if (!Array.isArray(this.settings.categories)) this.settings.categories = CAT_BUILTIN.map((c) => ({ id: c.id, label: c.label, color: '' }));
+    this.applyCats(false);
+    this.registerEvent(this.app.workspace.on('window-open', (w) => (this.catDocs.add(w.doc), this.paintCats())));
+    this.registerEvent(this.app.workspace.on('window-close', (w) => this.catDocs.delete(w.doc)));
     // old saved entries: ops -> operations
     for (const d of Object.values(this.days || {})) for (const e of d.entries || []) e.cat = normCat(e.cat);
 
@@ -80,7 +85,7 @@ class NeonTime extends Plugin {
     this.registerEvent(
       this.app.workspace.on('neon:time-entry', (v) => {
         if (!v || !(v.min > 0)) return;
-        this.addEntry({ start: v.start, ms: v.min * 60000, cat: normCat(v.cat) || 'operations', note: v.note || '', path: v.path || '', jira: v.jira || '', source: SOURCES.includes(v.source) ? v.source : 'manual' }, true);
+        this.addEntry({ start: v.start, ms: v.min * 60000, cat: normCat(v.cat) || defaultCat(), note: v.note || '', path: v.path || '', jira: v.jira || '', source: SOURCES.includes(v.source) ? v.source : 'manual' }, true);
       }),
     );
     this.registerEvent(this.app.workspace.on('neon:task-done', (v) => v && this.addDone({ kind: 'task', text: v.text })));
@@ -117,6 +122,10 @@ class NeonTime extends Plugin {
   }
   onunload() {
     this.closeSession();
+    // back to the four built-ins for every other module
+    this.unpaintCats();
+    setCats(null);
+    this.app.workspace.trigger('neon:categories-changed');
     // keep short bits of work that haven't reached a minute yet
     for (const k of this.flushPending()) this.dirty.add(k);
     for (const k of this.dirty) this.writeDay(k);

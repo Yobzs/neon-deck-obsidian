@@ -6,13 +6,6 @@ const {
 } = obsidian;
 
 const ND_VERSION = 'dev'; // tools/build.mjs puts the manifest version here
-const CATS = ['projects', 'school', 'admin', 'operations'];
-/** Old category names still read from notes and saved data. */
-const CAT_ALIAS = { ops: 'operations' };
-const normCat = (c) => (c == null ? c : CAT_ALIAS[String(c).toLowerCase()] || c);
-const CAT_LABEL = { projects: 'Projects', school: 'School', admin: 'Admin', operations: 'Operations', other: 'Other', untracked: 'Untracked' };
-const CAT_SHORT = { projects: 'Proj', school: 'School', admin: 'Admin', operations: 'Operations' };
-const catColor = (c) => `var(--nd-cat-${CATS.includes(c) ? c : 'other'})`;
 
 const pad = (n) => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -211,29 +204,6 @@ function isTicketCache(cache) {
   if (fm && /^ticket$/i.test(String(fm.type || '').trim())) return true;
   const tags = getAllTags(cache) || [];
   return tags.some((t) => /^#ticket(\/|$)/i.test(t));
-}
-/**
- * Time category of a note: first checked checkbox property (projects, school,
- * admin, operations; old `ops` still counts), else a short tag with the same name,
- * else Operations for tickets.
- * Returns 'untracked' for `untracked: true`, or null when nothing is set.
- */
-function noteCategory(cache) {
-  const fm = (cache && cache.frontmatter) || {};
-  const tags = cache ? (getAllTags(cache) || []).map((t) => normCat(t.slice(1).toLowerCase())) : [];
-  if (isTrue(fm.untracked) || isTrue(fm.Untracked) || tags.includes('untracked')) return 'untracked';
-  for (const c of CATS) if (isTrue(fm[c])) return c;
-  for (const [old, c] of Object.entries(CAT_ALIAS)) if (isTrue(fm[old])) return c;
-  if (typeof fm.category === 'string') {
-    const c = normCat(fm.category.toLowerCase());
-    if (CATS.includes(c)) return c;
-  }
-  for (const c of CATS) if (tags.includes(c)) return c;
-  if (isTicketCache(cache)) return 'operations';
-  return null;
-}
-function fileCategory(app, file) {
-  return file instanceof TFile && file.extension === 'md' ? noteCategory(app.metadataCache.getFileCache(file)) : null;
 }
 
 /* ---- modals --------------------------------------------------------- */

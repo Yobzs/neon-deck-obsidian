@@ -89,7 +89,7 @@ class EntryModal extends Modal {
     let note;
     let jira;
     if (!this.isBreak) {
-      cat = pills(field('Category'), TIME_CATS.map((k) => [k, CAT_LABEL[k]]), normCat(e.cat) || 'operations', null, 'tm-cats');
+      cat = pills(field('Category'), TIME_CATS.map((k) => [k, CAT_LABEL[k]]), TIME_CATS.includes(normCat(e.cat)) ? normCat(e.cat) : defaultCat(), null, 'tm-cats');
       for (const k of TIME_CATS) cat.btns.get(k).style.setProperty('--pill-accent', catColor(k));
       note = field('What did you do?').createEl('input', { cls: 'nd-input', attr: { type: 'text', placeholder: 'e.g. CRM ticket 8812' } });
       note.value = e.note || '';

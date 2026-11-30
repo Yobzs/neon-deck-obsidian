@@ -10,6 +10,7 @@ One Obsidian plugin (`neon-deck`) made of six modules. This page is the current 
 ## Rules the code relies on
 - **Modules never import each other.** They meet through the Deck API (`deckApi(app)`: widgets, captures, facts, activity, services such as `timeDay`) and workspace events (`neon:task-done`, `neon:ticket-changed`, `neon:time-entry`). A module that is off is simply absent; every caller handles `null`.
 - **One write path:** text changes to notes go through `writeNote(app, file, fn)`: one write at a time per note; when the note is open in an editor the change is applied there as a minimal edit (cursor, focus and undo stay).
+- **Time categories** (`src/shared/categories.js`): `CATS`, `TIME_CATS`, `CAT_LABEL`, `CAT_SHORT` are one live list shared by every module. Only Neon Time writes it (`setCats`, from its settings; `null` on unload = the four built-ins) and fires `neon:categories-changed`; lists built once listen to that event. Custom colours are `--nd-cat-<id>` on `<body>`.
 - **Isolation:** a module that throws while starting is stopped alone; if the plugin crashed while starting, the next start is safe mode (all modules off). Switches live in *Settings → Neon Deck modules* (`modules.json`).
 - **100% local:** no network, no system notifications, no `child_process`, no `eval`. Fonts are embedded in `styles.css`.
 - **Keep formats:** settings keys, note formats, command ids and view types don't change without a migration.

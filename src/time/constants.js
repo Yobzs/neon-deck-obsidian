@@ -4,7 +4,6 @@
  * log note per day for your AI agent. Never talks to Jira or the network.
  * ========================================================================= */
 const VIEW_TIME = 'neon-time';
-const TIME_CATS = [...CATS, 'other'];
 const TIME_DEFAULTS = {
   tracking: true,
   logFolder: 'Core/Time Log',

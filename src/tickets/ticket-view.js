@@ -181,7 +181,7 @@ class TicketCard {
       m.showAtMouseEvent(e);
     }, 'Add a reminder');
     const total = b.time.reduce((s, x) => s + x.min, 0);
-    tile('Time logged', `${total ? fmtMin(total) : '0m'} · ${CAT_LABEL[t.category] || 'Operations'}`, '', () => new TimeEntryModal(this.plugin, t, (v) => this.plugin.logTime(t, v)).open(), 'Add time by hand');
+    tile('Time logged', `${total ? fmtMin(total) : '0m'} · ${CAT_LABEL[t.category] || CAT_LABEL.other}`, '', () => new TimeEntryModal(this.plugin, t, (v) => this.plugin.logTime(t, v)).open(), 'Add time by hand');
     if (t.status === 'waiting') {
       const w = card.createDiv('tk-waiting');
       icon(w, 'hourglass');

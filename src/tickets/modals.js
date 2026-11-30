@@ -34,7 +34,7 @@ class NewTicketModal extends Modal {
     const ready = c.createDiv('tk-ready');
     const r2 = row();
     const prio = pills(field(r2, 'Priority'), TICKET_PRIOS.map((x) => [x, x[0].toUpperCase() + x.slice(1)]), 'normal', null, 'tk-seg tk-prio');
-    const cat = pills(field(r2, 'Time category'), CATS.map((k) => [k, CAT_SHORT[k]]), this.opts.category || p.settings.defaultCategory, null, 'tk-seg tk-cat');
+    const cat = pills(field(r2, 'Time category'), CATS.map((k) => [k, CAT_SHORT[k]]), [this.opts.category, p.settings.defaultCategory].find((c) => CATS.includes(c)) || defaultCat(), null, 'tk-seg tk-cat');
     for (const k of CATS) cat.btns.get(k).style.setProperty('--pill-accent', catColor(k));
     const r3 = row();
     const dueF = field(r3, 'Due');

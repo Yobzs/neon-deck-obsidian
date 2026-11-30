@@ -26,7 +26,7 @@ Object.assign(NeonTickets.prototype, {
       id: fm.ticket != null && fm.ticket !== '' ? String(fm.ticket) : fm.id != null ? String(fm.id) : '',
       status: normTicketStatus(fm.status),
       priority: normTicketPrio(fm.priority),
-      category: noteCategory(cache) || 'operations',
+      category: noteCategory(cache) || defaultCat(),
       created,
       due,
       remind: parseDay(remindRaw),

@@ -159,7 +159,7 @@ Object.assign(NeonTickets.prototype, {
       `priority: ${priority || 'normal'}`,
       'tags:',
       '  - ticket',
-      `${CATS.includes(category) ? category : 'operations'}: true`,
+      `${CATS.includes(category) ? category : defaultCat()}: true`,
       `created: ${dayKey()}`,
       ...(due ? [`due: ${due}`] : []),
       ...(remind ? [`remind: ${remind}`] : []),

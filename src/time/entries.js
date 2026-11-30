@@ -126,7 +126,7 @@ Object.assign(NeonTime.prototype, {
     if (!quiet) this.changed(key);
   },
   newEntry(partial) {
-    new EntryModal(this, { cat: 'operations', ...partial }, true).open();
+    new EntryModal(this, { cat: defaultCat(), ...partial }, true).open();
   },
 
 });

@@ -2,7 +2,8 @@
   "header": "src/kernel/_header.js",
   "manifest": "src/kernel/manifest.json",
   "shared": [
-    "src/shared/shared.js"
+    "src/shared/shared.js",
+    "src/shared/categories.js"
   ],
   "kernel": [
     "src/kernel/mother.js"
@@ -83,6 +84,7 @@
         "src/time/time-view.js",
         "src/time/settings.js",
         "src/time/plugin.js",
+        "src/time/categories-ui.js",
         "src/time/widget.js",
         "src/time/log-notes.js",
         "src/time/entries.js",
