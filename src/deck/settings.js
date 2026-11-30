@@ -18,19 +18,12 @@ class NeonSettingTab extends PluginSettingTab {
 
     new Setting(containerEl).setName('Look').setHeading();
     new Setting(containerEl)
-      .setName('Theme')
-      .setDesc('Also in the dashboard header. Every theme has a light and a dark version.')
-      .addDropdown((d) => d.addOptions(THEME_LABEL).setValue(s.theme).onChange((v) => p.setLook({ theme: v })));
-    new Setting(containerEl)
-      .setName('Pattern')
-      .setDesc('The live background behind the dashboard and the card explorer. “Theme default” follows the theme.')
-      .addDropdown((d) => d.addOptions({ auto: 'Theme default', ...PATTERN_LABEL }).setValue(s.pattern).onChange((v) => p.setLook({ pattern: v })));
-    new Setting(containerEl)
-      .setName('Pattern strength')
-      .addDropdown((d) => d.addOptions(STRENGTH_LABEL).setValue(s.patternStrength).onChange((v) => p.setLook({ patternStrength: v })));
+      .setName('Theme and pattern')
+      .setDesc(`${THEME_LABEL[s.theme]} · ${s.pattern === 'auto' ? 'theme default' : PATTERN_LABEL[s.pattern]} · ${STRENGTH_LABEL[s.patternStrength]}. Also the Look button in the dashboard header.`)
+      .addButton((b) => b.setButtonText('Choose look…').setCta().onClick(() => new LookPicker(p).open()));
     new Setting(containerEl)
       .setName('Pattern motion')
-      .setDesc('The pattern drifts very slowly. It always pauses when Obsidian is in the background and when your system asks for reduced motion.')
+      .setDesc('The pattern moves. It pauses when Obsidian is in the background and shows a still frame when your system asks for reduced motion.')
       .addToggle((t) => t.setValue(s.patternMotion).onChange((v) => p.setLook({ patternMotion: v })));
     new Setting(containerEl)
       .setName('Light / dark mode')

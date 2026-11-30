@@ -28,11 +28,12 @@ class PatternLayer {
    * host: element that does NOT scroll (position: relative); scroller: the
    * scrolling element inside it; cardSel: selector of the "window" cards.
    */
-  constructor(plugin, host, scroller, cardSel) {
+  constructor(plugin, host, scroller, cardSel, opts = {}) {
     this.plugin = plugin;
     this.host = host;
     this.scroller = scroller;
     this.cardSel = cardSel;
+    this.lookFn = opts.look || null; // Look picker: a look of its own ({ pattern, strength, motion, alpha }) instead of the settings
     this.t = 0;
     this.secs = PAT_STILL_S;
     this.last = 0;
@@ -151,6 +152,10 @@ class PatternLayer {
     this.gl.uniform4fv(u.uSeeds2, new Float32Array(b));
   }
   look() {
+    if (this.lookFn) {
+      const l = this.lookFn();
+      return { ...l, on: l.pattern !== 'none' && l.strength !== 'off' };
+    }
     const s = this.plugin.settings;
     const pattern = this.plugin.activePattern();
     const strength = s.patternStrength;
@@ -159,7 +164,7 @@ class PatternLayer {
   animating() {
     const s = this.plugin.settings;
     return (
-      s.patternMotion &&
+      (this.lookFn ? this.lookFn().motion : s.patternMotion) &&
       !prefersReducedMotion() &&
       document.visibilityState === 'visible' &&
       document.hasFocus() &&
@@ -231,7 +236,7 @@ class PatternLayer {
     const n = rects.length / 4;
     this.lastRects = rects.slice(); // what the cut-outs were drawn from (handy when checking alignment)
     while (rects.length < MAX_RECTS * 4) rects.push(0, 0, 0, 0);
-    const [aOut, aIn] = STRENGTH_ALPHA[lk.strength] || STRENGTH_ALPHA.subtle;
+    const [aOut, aIn] = lk.alpha || STRENGTH_ALPHA[lk.strength] || STRENGTH_ALPHA.subtle;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);

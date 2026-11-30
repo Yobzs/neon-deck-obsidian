@@ -38,6 +38,7 @@ class NeonDeck extends Plugin {
       ['open-graph', 'Open note graph', () => this.openGraph('notes')],
       ['graph-active-note', 'Note graph of active note', () => this.openGraph('notes', 'note')],
       ['open-today', 'Open today’s daily note', () => this.openToday()],
+      ['choose-look', 'Choose look…', () => new LookPicker(this).open()],
       ['toggle-light-dark', 'Toggle light / dark mode', () => this.toggleLightDark()],
       ['next-theme', 'Next theme', () => this.setLook({ theme: THEMES[(THEMES.indexOf(this.settings.theme) + 1) % THEMES.length] }, true)],
       ['next-pattern', 'Next pattern', () => this.setLook({ pattern: PATTERNS[(PATTERNS.indexOf(this.activePattern()) + 1) % PATTERNS.length] }, true)],

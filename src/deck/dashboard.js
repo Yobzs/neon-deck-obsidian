@@ -195,24 +195,14 @@ class DashboardView extends ItemView {
     this.clockEl = hero.createDiv('nd-hero-clock');
     this.actionsEl = hero.createDiv('nd-hero-actions');
     const looks = hero.createDiv('nd-hero-looks');
-    const sel = (label, opts, get, set) => {
-      const wrap = looks.createEl('label', { cls: 'nd-look-select' });
-      wrap.createSpan({ cls: 'nd-look-k', text: label });
-      const s = wrap.createEl('select', { cls: 'dropdown' });
-      for (const [v, l] of opts) s.createEl('option', { value: v, text: l });
-      s.value = get();
-      s.addEventListener('change', () => set(s.value));
-      return s;
-    };
     const p = this.plugin;
-    this.themeSel = sel('Theme', THEMES.map((t) => [t, THEME_LABEL[t]]), () => p.settings.theme, (v) => p.setLook({ theme: v }));
-    this.patSel = sel(
-      'Pattern',
-      [['auto', 'Theme default'], ...PATTERNS.map((x) => [x, PATTERN_LABEL[x]])],
-      () => p.settings.pattern,
-      (v) => p.setLook({ pattern: v }),
-    );
-    this.strSel = sel('Strength', STRENGTHS.map((x) => [x, STRENGTH_LABEL[x]]), () => p.settings.patternStrength, (v) => p.setLook({ patternStrength: v }));
+    // one Look button: theme name + its two colours; the popup has themes, patterns, mode, strength, motion
+    this.lookBtn = looks.createEl('button', { cls: 'nd-look-btn', attr: { type: 'button', 'aria-label': 'Choose look' } });
+    icon(this.lookBtn, 'palette', 'nd-look-ico');
+    this.lookName = this.lookBtn.createSpan('nd-look-name');
+    this.lookBtn.createSpan('nd-look-dot is-accent');
+    this.lookBtn.createSpan('nd-look-dot is-go');
+    this.lookBtn.addEventListener('click', () => new LookPicker(p).open());
     this.modeBtn = button(looks, { cls: 'nd-icon-btn nd-mode-toggle', title: 'Light / dark', onClick: () => p.toggleLightDark() });
     this.registerEvent(this.app.workspace.on('css-change', () => this.syncLook()));
     this.updateClock();
@@ -234,9 +224,7 @@ class DashboardView extends ItemView {
   }
   syncLook() {
     const s = this.plugin.settings;
-    if (this.themeSel) this.themeSel.value = s.theme;
-    if (this.patSel) this.patSel.value = s.pattern;
-    if (this.strSel) this.strSel.value = s.patternStrength;
+    if (this.lookName) this.lookName.setText(THEME_LABEL[s.theme]);
     if (this.modeBtn) {
       this.modeBtn.empty();
       icon(this.modeBtn, this.plugin.isDark() ? 'sun' : 'moon');

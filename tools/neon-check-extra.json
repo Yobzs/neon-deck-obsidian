@@ -38,5 +38,10 @@
     "date": "2026-11-10",
     "module": "research",
     "text": "Study → Research: type and Enter 10 topics quickly, paste a 5-line list → Each row appears instantly, the box keeps focus and text typed meanwhile, the count updates"
+  },
+  {
+    "date": "2026-11-30",
+    "module": "deck",
+    "text": "Choose look…: hover themes and patterns, arrows, then Esc → the preview changes, the vault look does not; Apply sets theme, pattern, mode, strength, motion"
   }
 ]

@@ -102,29 +102,40 @@
   border-radius: var(--nd-radius-s);
   padding: 6px 10px;
 }
-.nd-look-select {
+.nd-root button.nd-look-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 4px 0 10px;
+  gap: 7px;
+  height: auto;
+  padding: 6px 12px;
   border-radius: var(--nd-radius-s);
   border: var(--nd-border) solid var(--nd-line);
   background: var(--nd-bg);
-}
-.nd-look-k {
-  font: 600 10px var(--nd-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--nd-faint);
-}
-.nd-look-select select.dropdown {
-  border: 0;
   box-shadow: none;
-  background-color: transparent;
   font: 600 12px var(--nd-font-ui);
-  padding: 5px 22px 5px 4px;
-  height: auto;
-  max-width: 130px;
+  color: var(--nd-text);
+  cursor: pointer;
+  transition: border-color var(--nd-fast) var(--nd-ease), transform var(--nd-fast) var(--nd-ease);
+}
+.nd-root button.nd-look-btn:hover {
+  border-color: var(--nd-accent);
+}
+.nd-root button.nd-look-btn:active {
+  transform: scale(0.97);
+}
+.nd-look-ico svg {
+  width: 14px;
+  height: 14px;
+  color: var(--nd-accent);
+}
+.nd-look-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--nd-accent);
+}
+.nd-look-dot.is-go {
+  background: var(--nd-go);
 }
 /* ticker */
 /* ticker: still, one line of facts at a time, swapped every 10 s with a quick fade */

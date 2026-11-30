@@ -21,6 +21,7 @@
         "src/deck/force-layout.js",
         "src/deck/pattern-shaders.js",
         "src/deck/pattern.js",
+        "src/deck/look-picker.js",
         "src/deck/modals.js",
         "src/deck/dashboard.js",
         "src/deck/dash-ticker.js",
@@ -41,6 +42,7 @@
       "css": [
         "src/deck/styles-tokens.css",
         "src/deck/styles-controls.css",
+        "src/deck/styles-look.css",
         "src/deck/styles-dashboard.css",
         "src/deck/styles-panes.css",
         "src/deck/styles-cards.css",
