@@ -123,7 +123,7 @@ float datastream(vec2 p,float ph){
   float seg=floor(x/16.);float on=step(.55,h21(vec2(seg,row)));float fy=mod(p.y,12.);
   float glyph=on*step(3.,fy)*step(fy,9.)*step(2.,mod(x,16.))*step(mod(x,16.),13.);
   float bars=0.;float band=step(.86,h21(vec2(floor(p.y/96.),9.)));
-  if(band>0.){float bx=floor(p.x/3.);bars=step(.5,h21(vec2(bx,floor(p.y/96.))));}
+  if(band>0.){float bx=floor((p.x+dir*uS*24.)/3.);bars=step(.5,h21(vec2(bx,floor(p.y/96.))));}
   float scan=step(mod(p.y,4.),1.)*.25;
   return max(max(glyph*(.5+.5*rh),bars*.6),scan);
 }` },
@@ -166,11 +166,13 @@ float blackice(vec2 p,float ph){
   wormhole: { a: 'wormhole(px,t*.3)', boost: 2.6, glsl: `
 // WORMHOLE: perspective grid tunnel, rings flow inward one ring per loop
 float wormhole(vec2 p,float ph){
-  vec2 C=vec2(uView.x*.62,uView.y*.58);vec2 d=p-C;float r=length(d)+1.;float a=atan(d.y,d.x)+.12*sin(ph);
+  vec2 C=vec2(uView.x*.62+40.*sin(uS*.07),uView.y*.58+28.*cos(uS*.053));vec2 d=p-C;float r=length(d)+1.;float a=atan(d.y,d.x)+.12*sin(ph)+uS*.015;
   float u=1100./r+ph/(2.*PI);float f=fract(u);float dpx=min(f,1.-f)/(1100./(r*r));
   float s=a/(2.*PI)*28.;float g=fract(s);float spx=min(g,1.-g)*(2.*PI*r/28.);
   float l=max(lineAA(dpx,.55),lineAA(spx,.55));
-  return l*smoothstep(30.,140.,r)*(1.-smoothstep(900.,1300.,r)*.6);
+  // bright rings travel inward with the flow, every few seconds
+  float pulse=exp(-pow((fract(u/7.-uS*.05)-.5)*7.,2.));
+  return l*(.65+.9*pulse)*smoothstep(30.,140.,r)*(1.-smoothstep(900.,1300.,r)*.6);
 }` },
   wireframe: { a: 'wire(px,t*.157)', boost: 2.6, glsl: `
 // WIREFRAME: three slow wire globes (lat/long) + a perspective floor grid
@@ -188,11 +190,12 @@ float globe(vec2 p,vec2 c,float R,float ph,float tilt){
   return max(ring,max(lineAA(dl,.5),lineAA(dlo,.5))*(.45+.55*z));
 }
 float wire(vec2 p,float ph){
-  float a=globe(p,vec2(uView.x*.10,uView.y*.86),190.,ph,.35);
-  a=max(a,globe(p,vec2(uView.x*.93,uView.y*.12),140.,ph+2.,-.25));
-  a=max(a,globe(p,vec2(uView.x*.55,uView.y*.47),90.,ph+4.,.5));
+  // the globes float gently, each on its own rhythm
+  float a=globe(p,vec2(uView.x*.10,uView.y*.86)+vec2(sin(uS*.31),cos(uS*.23))*9.,190.,ph,.35);
+  a=max(a,globe(p,vec2(uView.x*.93,uView.y*.12)+vec2(sin(uS*.27+2.),cos(uS*.19+1.))*8.,140.,ph+2.,-.25));
+  a=max(a,globe(p,vec2(uView.x*.55,uView.y*.47)+vec2(sin(uS*.37+4.),cos(uS*.29+3.))*7.,90.,ph+4.,.5));
   float h=uView.y*.70;
-  if(p.y>h){float dy=p.y-h;float x=(p.x-uView.x*.5)/dy*40.;float z=900./dy+ph/(2.*PI);
+  if(p.y>h){float dy=p.y-h;float x=(p.x-uView.x*.5)/dy*40.;float z=900./dy+uS*.12;
     float fx=fract(x/40.);float fz=fract(z);
     float l=max(lineAA(min(fx,1.-fx)*dy,.5),lineAA(min(fz,1.-fz)/(900./(dy*dy)),.5));
     a=max(a,l*smoothstep(0.,120.,dy)*.8);}
@@ -203,10 +206,11 @@ float wire(vec2 p,float ph){
 float hud(vec2 p,float t){float ph=t*.157;
   p+=vec2(t*3.,0.);vec2 id=floor(p/220.);float h=h21(id);float on=step(h,.62);h=h/.62*.7;vec2 q=(p-(id+.5)*220.-(vec2(h21(id+7.),h21(id+3.))-.5)*90.)/(.6+.8*h21(id+2.2));
   float a=0.;
-  if(h<.22){a=max(lineAA(abs(q.x),.6)*step(abs(q.y),22.)*step(7.,abs(q.y)),lineAA(abs(q.y),.6)*step(abs(q.x),22.)*step(7.,abs(q.x)));a=max(a,lineAA(abs(length(q)-14.),.6));}
+  if(h<.22){a=max(lineAA(abs(q.x),.6)*step(abs(q.y),22.)*step(7.,abs(q.y)),lineAA(abs(q.y),.6)*step(abs(q.x),22.)*step(7.,abs(q.x)));a=max(a,lineAA(abs(length(q)-14.),.6));
+    a=max(a,lineAA(abs(length(q)-21.),.5)*step(.45,fract(atan(q.y,q.x)/6.2832*6.+t*.12*(h21(id+5.)>.5?1.:-1.)))*.8);}
   else if(h<.42){vec2 b=abs(q)-vec2(30.);float c=step(14.,max(abs(q.x),abs(q.y)))*step(min(abs(q.x),abs(q.y)),30.)*step(18.,max(abs(q.x),abs(q.y)));
     a=max(lineAA(abs(b.x),.6)*step(18.,abs(q.y))*step(abs(q.y),30.6),lineAA(abs(b.y),.6)*step(18.,abs(q.x))*step(abs(q.x),30.6));}
-  else if(h<.58){float on=step(abs(q.x),60.);a=on*max(lineAA(abs(q.y),.6),lineAA(min(mod(q.x+60.,10.),10.-mod(q.x+60.,10.)),.5)*step(0.,q.y)*step(q.y,(mod(floor((q.x+60.)/10.),4.)<.5?9.:5.)));}
+  else if(h<.58){float on=step(abs(q.x),60.);a=on*max(lineAA(abs(q.y),.6),lineAA(min(mod(q.x+60.+t*6.,10.),10.-mod(q.x+60.+t*6.,10.)),.5)*step(0.,q.y)*step(q.y,(mod(floor((q.x+60.+t*6.)/10.),4.)<.5?9.:5.)));}
   else if(h<.70){float r=length(q);float an=atan(q.y,q.x);float s=pow(abs(cos(2.*an)),18.)*20.+2.;a=lineAA(max(r-s,0.),.8)*step(r,22.);}
   a*=on*(.45+.55*(.5+.5*sin(ph+h*6.2832)));
   float sy=fract(t/40.)*(uView.y+400.)-200.;float band=exp(-pow((p.y-sy)/60.,2.));
@@ -238,7 +242,7 @@ float signal(vec2 p,float t){float a=0.;for(int i=0;i<4;i++)a=max(a,trace(p,t,fl
 // SPARKLE: sparse 4-point stars that twinkle and rise slowly; random spots, sizes and rhythm
 float sparkle(vec2 p,float t){
   p+=vec2(0.,t*5.);vec2 id=floor(p/150.);float h=h21(id);if(h>.38)return 0.;h/=.38;
-  vec2 c=(id+.5)*150.+(vec2(h21(id+1.3),h21(id+8.7))-.5)*90.;vec2 q=p-c;
+  vec2 c=(id+.5)*150.+(vec2(h21(id+1.3),h21(id+8.7))-.5)*90.+vec2(sin(t*.45+h*20.)*7.,0.);vec2 q=p-c;
   float sz=6.+18.*h21(id+4.4);float r=length(q);float an=atan(q.y,q.x);
   float s=pow(abs(cos(2.*an)),14.)*sz+1.2;
   float tw=pow(.5+.5*sin(t*(.25+h*2.)+h*40.),3.);if(h<.5){sz*=.35;}
@@ -277,8 +281,9 @@ float planet(vec2 p,float t){
   orbits: { a: 'orbits(px,t)', boost: 2.6, glsl: `
 // ORBITS: three small "atom" systems, tilted ellipses precessing slowly, a dot travelling on each
 float orb(vec2 p,vec2 c,float s,float t,float sd){
+  c+=vec2(sin(t*.05+sd*3.),cos(t*.041+sd*2.))*22.; // each system drifts slowly
   float a=0.;
-  for(int k=0;k<3;k++){float fk=float(k);float ang=sd+fk*1.05+t*.01*(1.+fk);mat2 m=mat2(cos(ang),-sin(ang),sin(ang),cos(ang));
+  for(int k=0;k<3;k++){float fk=float(k);float ang=sd+fk*1.05+t*.05*(1.+fk);mat2 m=mat2(cos(ang),-sin(ang),sin(ang),cos(ang));
     vec2 q=m*(p-c);vec2 r=vec2(s,s*(.28+.1*fk));float e=length(q/r);
     a=max(a,lineAA(abs(e-1.)*r.y,.5)*.8);
     float w=t*(.3+.13*fk+sd*.05)+fk*2.;vec2 dp=c+(vec2(cos(w),sin(w))*r)*m;//(vec2(cos(w),sin(w))*r);
@@ -305,10 +310,10 @@ float sonar(vec2 p,float t){return max(sonar1(p,vec2(-80.,uView.y+60.),t,0.),son
 float glitch(vec2 p,float t){
   float a=0.;
   for(int k=0;k<2;k++){float bh=k==0?18.:6.;float row=floor(p.y/bh);float hr=h21(vec2(row,float(k)*9.));
-    float seg=floor(t*(.4+.5*hr)+hr*10.);float hs=h21(vec2(row,seg+float(k)*3.));
-    if(hs<.035){float x0=h21(vec2(seg,row))*uView.x;float len=80.+h21(vec2(row,seg*1.7))*360.;
+    float tt=t*(.4+.5*hr)+hr*10.;float seg=floor(tt);float ft=fract(tt);float hs=h21(vec2(row,seg+float(k)*3.));
+    if(hs<.035){float x0=h21(vec2(seg,row))*uView.x+ft*40.*(hr-.5);float len=80.+h21(vec2(row,seg*1.7))*360.;
       float inx=step(x0,p.x)*step(p.x,x0+len);float blk=step(.55,h21(floor(p/vec2(3.,3.))+seg));
-      float edge=lineAA(abs(p.y-row*bh),.5)*.6;a=max(a,inx*max(blk*.7,edge));}}
+      float edge=lineAA(abs(p.y-row*bh),.5)*.6;a=max(a,inx*max(blk*.7,edge)*smoothstep(0.,.08,ft)*(1.-smoothstep(.8,1.,ft)));}}
   return a;
 }` },
   zebra: { a: 'zebra(p,t)', noise: true, glsl: `

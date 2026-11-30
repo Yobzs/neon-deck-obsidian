@@ -190,14 +190,9 @@ class PatternLayer {
     const fading = m && Math.abs(target - m.s) > 0.01;
     if (m && !fading) m.s = target;
     this.draw();
-    // ~30 fps: every pattern moves visibly (2.5.0); a frame costs well under 1 ms. Idle views draw only on change.
-    // Only one timer at a time: extra kicks (scroll, mouse) must not start extra loops.
-    if ((anim || fading) && !this.timer) {
-      this.timer = window.setTimeout(() => {
-        this.timer = 0;
-        this.kick();
-      }, 33);
-    }
+    // every display frame while animating (issue 93: smooth, not stepped); a frame costs well under 1 ms.
+    // kick() keeps a single rAF loop: extra kicks (scroll, mouse) can't start a second one. Idle views draw only on change.
+    if (anim || fading) this.kick();
   }
   draw() {
     const lk = this.look();
