@@ -272,7 +272,7 @@ class GraphView extends ItemView {
     if (!this.stage) return;
     const w = this.stage.clientWidth;
     const h = this.stage.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h) return this.canvas.removeClass('is-drawn'); // hidden tab: fade in again when shown
     const first = !this.cw;
     this.dpr = window.devicePixelRatio || 1;
     this.cw = w;
@@ -280,6 +280,7 @@ class GraphView extends ItemView {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     if (first && this.nodes.length) this.fit(false);
+    this.draw(); // now, before the paint: resizing cleared the canvas
     this.requestDraw();
   }
 

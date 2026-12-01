@@ -49,8 +49,14 @@ class PatternLayer {
       this.canvas = null;
       return;
     }
+    // Hidden (tab switched away): drop the shown frame. Shown again: draw before the browser paints,
+    // so a blank (white on some GPUs) canvas is never on screen; is-drawn fades it back in.
     this.onResize = () => {
       this.dirty = true;
+      if (!this.host.clientWidth || !this.host.clientHeight) {
+        this.canvas.removeClass('is-drawn');
+        this.drawn = false;
+      } else if (!this.drawn) this.draw();
       this.kick();
     };
     this.ro = new ResizeObserver(this.onResize);
