@@ -52,6 +52,30 @@ function button(parent, { icon: ic, text, cls = '', title, onClick }) {
   if (onClick) b.addEventListener('click', onClick);
   return b;
 }
+/** Mark the chosen entry of a tab/segment group ([[key, button]]) and glide the highlight over from the old one. */
+function markOn(entries, key, cls = 'is-active') {
+  const from = entries.find(([, b]) => b.hasClass(cls));
+  for (const [k, b] of entries) b.toggleClass(cls, k === key);
+  const to = entries.find(([, b]) => b.hasClass(cls));
+  if (from && to && from[1] !== to[1]) glide(from[1], to[1]);
+}
+function glide(from, to) {
+  const group = to.parentElement;
+  if (prefersReducedMotion() || !group || from.parentElement !== group || !to.animate) return;
+  const a = from.getBoundingClientRect();
+  const b = to.getBoundingClientRect();
+  if (!a.width || !b.width) return; // hidden: nothing to glide
+  for (const g of group.querySelectorAll(':scope > .nd-glide')) g.remove();
+  const cs = getComputedStyle(to);
+  const ghost = group.createDiv('nd-glide');
+  Object.assign(ghost.style, { left: `${to.offsetLeft}px`, top: `${to.offsetTop}px`, width: `${b.width}px`, height: `${b.height}px`, background: cs.backgroundColor, borderRadius: cs.borderRadius, boxShadow: cs.boxShadow });
+  to.addClass('is-gliding');
+  const anim = ghost.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)`, width: `${a.width}px`, height: `${a.height}px` }, { transform: 'none', width: `${b.width}px`, height: `${b.height}px` }], { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  anim.onfinish = anim.oncancel = () => {
+    ghost.remove();
+    to.removeClass('is-gliding');
+  };
+}
 /** Pill toggle group. opts: [[value,label]], returns {el, set(v), get()} */
 function pills(parent, opts, value, onChange, cls = '') {
   const el = parent.createDiv(`nd-pills ${cls}`.trim());
@@ -59,7 +83,7 @@ function pills(parent, opts, value, onChange, cls = '') {
   let cur = value;
   const set = (v, fire) => {
     cur = v;
-    for (const [k, b] of btns) b.toggleClass('is-on', k === v);
+    markOn([...btns], v, 'is-on');
     if (fire && onChange) onChange(v);
   };
   for (const [v, label] of opts) {
@@ -114,6 +138,7 @@ function paneSwitch(card, panes, active, onSwitch) {
   const set = (id, fire) => {
     const i = Math.max(0, items.findIndex((x) => x.id === id));
     items.forEach((x, k) => {
+      if (k === i) x.body.style.setProperty('--nd-dir', i < cur ? '-1' : '1'); // slide in from the side it lies on
       for (const el of [x.body, x.actions, x.badge]) el.toggleClass('nd-pane-off', k !== i);
       x.tick.toggleClass('is-on', k === i);
       x.tick.setAttr('aria-selected', String(k === i));

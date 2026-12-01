@@ -100,7 +100,7 @@ class GraphView extends ItemView {
     });
     const body = root.createDiv('nd-graph-body');
     this.stage = body.createDiv('nd-graph-stage');
-    this.canvas = this.stage.createEl('canvas');
+    this.canvas = this.stage.createEl('canvas', { cls: 'nd-graph-canvas' });
     this.ctx = this.canvas.getContext('2d');
     this.emptyEl = this.stage.createDiv('nd-graph-empty');
     this.stage.createDiv({ cls: 'nd-graph-hint', text: 'drag · scroll zoom · double-click open · right-click more' });
@@ -135,7 +135,7 @@ class GraphView extends ItemView {
   }
 
   syncToolbar() {
-    for (const [m, b] of Object.entries(this.segBtns)) b.toggleClass('is-active', m === this.mode);
+    markOn(Object.entries(this.segBtns), this.mode);
     this.fillScopes();
   }
   fillScopes() {

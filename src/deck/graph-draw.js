@@ -26,6 +26,7 @@ Object.assign(GraphView.prototype, {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.cw, this.ch);
     if (!this.nodes.length) return;
+    this.canvas.addClass('is-drawn');
     const col = this.colors();
     const cam = this.cam;
     ctx.translate(cam.x, cam.y);

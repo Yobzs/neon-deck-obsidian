@@ -230,7 +230,7 @@ class LookPicker extends Modal {
     this.modePills.set(this.sel.mode);
     this.strPills.set(this.sel.strength);
     this.motionPills.set(this.sel.motion);
-    for (const [k, b] of Object.entries(this.tabBtns)) b.toggleClass('is-on', k === this.focus);
+    markOn(Object.entries(this.tabBtns), this.focus, 'is-on');
     this.moveRings();
   }
   /** Every pattern once at thumbnail size in the chosen theme's colour, copied out as a bitmap. */

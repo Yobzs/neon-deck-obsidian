@@ -264,6 +264,7 @@ class PatternLayer {
     gl.uniform4fv(this.u.uRects, new Float32Array(rects));
     gl.uniform1f(this.u.uN, n);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!this.drawn) this.canvas.addClass('is-drawn'), (this.drawn = true); // shown only once it has a frame: no blank flash
   }
   destroy() {
     if (this.raf) window.cancelAnimationFrame(this.raf);

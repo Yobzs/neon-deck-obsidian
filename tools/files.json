@@ -47,7 +47,8 @@
         "src/deck/styles-panes.css",
         "src/deck/styles-cards.css",
         "src/deck/styles-sidebar-pins.css",
-        "src/deck/styles-graph-motion.css"
+        "src/deck/styles-graph-motion.css",
+        "src/deck/styles-switch.css"
       ]
     },
     {

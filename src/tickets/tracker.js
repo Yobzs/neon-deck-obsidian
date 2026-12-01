@@ -132,7 +132,7 @@ class TicketsView extends ItemView {
     stat(count('week'), 'next 7 days', 'is-week');
     stat(active.length, 'active', 'is-active');
     stat(active.filter((t) => t.status === 'waiting').length, 'waiting', 'is-waiting', () => ((this.filter = 'waiting'), this.render()));
-    for (const [k, b] of Object.entries(this.segBtns)) b.toggleClass('is-active', k === this.filter);
+    markOn(Object.entries(this.segBtns), this.filter);
     if (this.filter === 'templates') {
       this.filterChanged = false;
       this.rendered = true;

@@ -1,0 +1,68 @@
+/* Switching (2.5.1): tab and segment highlights glide between buttons (markOn/glide in shared.js),
+   dashboard panes slide in from their side, Neon views and settings fade in when their tab is shown. */
+.nd-seg,
+.nd-pills,
+.nd-lp-tabs,
+.nd-side-nav {
+  position: relative;
+}
+.nd-seg > *,
+.nd-pills > *,
+.nd-lp-tabs > *,
+.nd-side-nav > * {
+  position: relative;
+  z-index: 1;
+}
+.nd-pills > .nd-glide,
+.nd-seg > .nd-glide,
+.nd-lp-tabs > .nd-glide,
+.nd-side-nav > .nd-glide {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+/* the target's own fill waits under the travelling highlight */
+.nd-root .is-gliding,
+.nd-settings .is-gliding,
+.is-gliding {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+/* dashboard card panes: --nd-dir is 1 or -1, set by the pane switch */
+.nd-pane {
+  animation: nd-pane-in 0.3s var(--nd-ease, ease) backwards;
+}
+@keyframes nd-pane-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--nd-dir, 1) * 14px));
+  }
+}
+/* Obsidian hides inactive tabs with display: none, so this replays on every switch to a Neon view */
+.workspace-leaf-content > .view-content.nd-root,
+.nd-settings {
+  animation: nd-view-in 0.32s var(--nd-ease, ease);
+}
+@keyframes nd-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nd-pane,
+  .workspace-leaf-content > .view-content.nd-root,
+  .nd-settings {
+    animation: none;
+  }
+}
+/* canvases stay invisible until their first frame is drawn, then fade in (no blank flash on switching) */
+.nd-pattern-canvas,
+.nd-graph-canvas {
+  transition: opacity 0.35s ease;
+}
+.nd-pattern-canvas:not(.is-drawn),
+.nd-graph-canvas:not(.is-drawn) {
+  opacity: 0;
+}

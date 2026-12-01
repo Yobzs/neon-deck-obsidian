@@ -183,7 +183,7 @@ class CardsView extends ItemView {
     const ws = this.app.workspace;
     const main = ws.getMostRecentLeaf(ws.rootSplit);
     const type = main ? main.view.getViewType() : '';
-    for (const b of this.navEl.querySelectorAll('.nd-side-nav-item')) b.toggleClass('is-active', b.dataset.view === type);
+    markOn([...this.navEl.querySelectorAll('.nd-side-nav-item')].map((b) => [b.dataset.view, b]), type);
   }
   buildSearch(parent) {
     const search = parent.createDiv('nd-search');
@@ -253,7 +253,7 @@ class CardsView extends ItemView {
     this.upBtn.toggleClass('is-disabled', !folder.parent);
     this.rootBtn.toggleClass('is-disabled', !folder.parent);
     const mode = this.plugin.settings.cardMode;
-    for (const [k, b] of Object.entries(this.modeBtns)) b.toggleClass('is-active', k === mode);
+    markOn(Object.entries(this.modeBtns), mode);
     const sortLabel = { 'created-prop': 'Created', modified: 'Recent', created: 'Created (file)', revisit: 'Revisit first', name: 'A → Z', 'name-desc': 'Z → A' }[this.plugin.settings.cardSort] || 'Recent';
     this.sortBtn.querySelector('.nd-btn-label').setText(`Sort: ${sortLabel}`);
 
