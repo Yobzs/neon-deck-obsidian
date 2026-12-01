@@ -23,6 +23,17 @@ const LOOP_MS = 40000; // the pre-2.5 patterns loop seamlessly over this
 const PAT_STILL_S = 137; // the 2.5 patterns' clock (seconds) starts here: also the still frame with reduced motion
 const PAT_WRAP_S = 3600; // and wraps hourly, so float precision never degrades
 
+// Closed views hand their canvas + live WebGL context to the next view: creating and losing a context
+// on every view switch blanked the view white for a frame on Wayland/Mesa (user, 1 Dec 2026).
+const PAT_POOL = [];
+const PAT_POOL_MAX = 3;
+function drainPatternPool() {
+  for (const kit of PAT_POOL.splice(0)) {
+    const ext = kit.gl.getExtension('WEBGL_lose_context');
+    if (ext) ext.loseContext();
+  }
+}
+
 class PatternLayer {
   /**
    * host: element that does NOT scroll (position: relative); scroller: the
@@ -40,11 +51,19 @@ class PatternLayer {
     this.progs = new Map(); // pattern -> { pr, u }, compiled on first use
     this.raf = 0;
     this.dirty = true;
-    this.canvas = host.createEl('canvas', { cls: 'nd-pattern-canvas' });
-    host.prepend(this.canvas);
-    const gl = this.canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
-    this.gl = gl;
-    if (!gl || !this.setup()) {
+    let kit = PAT_POOL.pop();
+    while (kit && kit.gl.isContextLost()) kit = PAT_POOL.pop();
+    if (kit) {
+      Object.assign(this, kit); // canvas, gl, buf, progs
+      this.canvas.className = 'nd-pattern-canvas'; // not is-drawn: stays invisible until it shows this view
+      host.prepend(this.canvas);
+    } else {
+      this.canvas = host.createEl('canvas', { cls: 'nd-pattern-canvas' });
+      host.prepend(this.canvas);
+      this.gl = this.canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    }
+    const gl = this.gl;
+    if (!gl || (!kit && !this.setup())) {
       this.canvas.remove();
       this.canvas = null;
       return;
@@ -290,12 +309,14 @@ class PatternLayer {
     window.removeEventListener('blur', this.onWake);
     document.removeEventListener('visibilitychange', this.onWake);
     if (this.unsub) this.unsub();
-    if (this.gl) {
+    if (this.canvas) this.canvas.remove();
+    if (this.gl && this.canvas && !this.gl.isContextLost() && PAT_POOL.length < PAT_POOL_MAX) PAT_POOL.push({ canvas: this.canvas, gl: this.gl, buf: this.buf, progs: this.progs });
+    else if (this.gl) {
       const ext = this.gl.getExtension('WEBGL_lose_context');
       if (ext) ext.loseContext();
     }
-    if (this.canvas) this.canvas.remove();
     this.canvas = null;
+    this.gl = null; // a second destroy must not lose a context that is now pooled
   }
 }
 /** CSS colour -> [r,g,b] in 0..1 */

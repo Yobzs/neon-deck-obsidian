@@ -121,6 +121,7 @@ class NeonDeck extends Plugin {
   onunload() {
     if (this._saveSoon) (this._saveSoon.cancel(), this.saveSettings()); // don't lose the last 4 s of changes
     if (this.fontStyle) this.fontStyle.remove();
+    drainPatternPool(); // pooled pattern contexts (pattern.js)
     document.body.removeClass('nd-themed', ...THEMES.map((x) => `nd-theme-${x}`));
     this.app.workspace.trigger('neon-deck:core-unloaded');
   }
