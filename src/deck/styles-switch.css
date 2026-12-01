@@ -40,7 +40,9 @@
   }
 }
 /* Obsidian hides inactive tabs with display: none, so this replays on every switch to a Neon view */
-.workspace-leaf-content > .view-content.nd-root,
+/* Only the content fades, never a canvas or its parent: animating the opacity/transform of a GPU canvas
+   made the view area flash white for a frame on Wayland/Mesa (user, 1 Dec 2026). */
+.workspace-leaf-content > .view-content.nd-root > :not(canvas):not(:has(canvas)),
 .nd-settings {
   animation: nd-view-in 0.32s var(--nd-ease, ease);
 }
@@ -52,16 +54,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .nd-pane,
-  .workspace-leaf-content > .view-content.nd-root,
+  .workspace-leaf-content > .view-content.nd-root > *,
   .nd-settings {
     animation: none;
   }
 }
-/* canvases stay invisible until their first frame is drawn, then fade in (no blank flash on switching) */
-.nd-pattern-canvas,
-.nd-graph-canvas {
-  transition: opacity 0.35s ease;
-}
+/* canvases stay invisible until their first frame is drawn (no fade: see above) */
 .nd-pattern-canvas:not(.is-drawn),
 .nd-graph-canvas:not(.is-drawn) {
   opacity: 0;
