@@ -10,9 +10,11 @@ uniform float uAOut;uniform float uAIn;uniform float uRad;uniform vec4 uRects[${
 const float PI=3.14159265;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float sdRR(vec2 p,vec4 r,float rad){vec2 c=r.xy+r.zw*.5;vec2 q=abs(p-c)-r.zw*.5+rad;return length(max(q,0.))+min(max(q.x,q.y),0.)-rad;}
+// x*x, not pow(x,2.): pow is undefined for x<0 in GLSL and gave NaN (white pixels) on Mesa
+float sq(float x){return x*x;}
 float lineAA(float d,float w){return 1.-smoothstep(w-.6,w+.6,d);}
 // a soft light band sweeping diagonally across the view every per seconds (2.5.0: every pattern visibly moves)
-float wave(vec2 p,float t,float per){float d=dot(p,vec2(.8,.6));float pos=fract(t/per)*2800.-700.;return exp(-pow((d-pos)/150.,2.));}`;
+float wave(vec2 p,float t,float per){float d=dot(p,vec2(.8,.6));float pos=fract(t/per)*2800.-700.;return exp(-sq((d-pos)/150.));}`;
 const PAT_NOISE = `float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+1.),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}`;
 // halftone dot grid over field() (Damascus, Meteorite, Topo, Prism); dots fade in as they grow instead of popping on
@@ -69,7 +71,7 @@ float topo(vec2 c,float ph){
 }
 // a pulse ripples outward along the contours from a slowly drifting centre
 float field(vec2 c,float ph){vec2 o=vec2(700.+320.*sin(uS*.05),520.+220.*cos(uS*.037));float rp=mod(uS*80.,1800.);
-  return min(1.4,topo(c,ph)*(1.+.9*exp(-pow((length(c-o)-rp)/90.,2.))));}` },
+  return min(1.4,topo(c,ph)*(1.+.9*exp(-sq((length(c-o)-rp)/90.))));}` },
   prism: { a: 'dots(p,ph)', dots: true, glsl: `
 float prism(vec2 c,float ph){
   // three layers of isometric cubes, near (big, bright, fast) to far; the first cube hit hides the ones behind
@@ -106,7 +108,7 @@ float prism(vec2 c,float ph){
 float field(vec2 c,float ph){return prism(c,ph)*(1.+.5*wave(c,uS,12.));}` },
   hex: { a: 'hexmesh(p+vec2(uS*7.,uS*3.),ph)*(1.+1.6*hexRing(p,uS))+.12*hexRing(p,uS)', glsl: `
 // a ring of light spreading from a point that wanders
-float hexRing(vec2 p,float t){vec2 o=vec2(500.+400.*sin(t*.043),400.+300.*sin(t*.031+1.));return exp(-pow((length(p-o)-mod(t*95.,1900.))/55.,2.));}
+float hexRing(vec2 p,float t){vec2 o=vec2(500.+400.*sin(t*.043),400.+300.*sin(t*.031+1.));return exp(-sq((length(p-o)-mod(t*95.,1900.))/55.));}
 float hexmesh(vec2 p,float ph){
   float s=26.;vec2 r=vec2(1.,1.7320508);vec2 h=r*.5*s;
   vec2 a=mod(p,r*s)-h;vec2 b=mod(p-h,r*s)-h;vec2 g=dot(a,a)<dot(b,b)?a:b;vec2 id=p-g;
@@ -171,7 +173,7 @@ float wormhole(vec2 p,float ph){
   float s=a/(2.*PI)*28.;float g=fract(s);float spx=min(g,1.-g)*(2.*PI*r/28.);
   float l=max(lineAA(dpx,.55),lineAA(spx,.55));
   // bright rings travel inward with the flow, every few seconds
-  float pulse=exp(-pow((fract(u/7.-uS*.05)-.5)*7.,2.));
+  float pulse=exp(-sq((fract(u/7.-uS*.05)-.5)*7.));
   return l*(.65+.9*pulse)*smoothstep(30.,140.,r)*(1.-smoothstep(900.,1300.,r)*.6);
 }` },
   wireframe: { a: 'wire(px,t*.157)', boost: 2.6, glsl: `
@@ -213,7 +215,7 @@ float hud(vec2 p,float t){float ph=t*.157;
   else if(h<.58){float on=step(abs(q.x),60.);a=on*max(lineAA(abs(q.y),.6),lineAA(min(mod(q.x+60.+t*6.,10.),10.-mod(q.x+60.+t*6.,10.)),.5)*step(0.,q.y)*step(q.y,(mod(floor((q.x+60.+t*6.)/10.),4.)<.5?9.:5.)));}
   else if(h<.70){float r=length(q);float an=atan(q.y,q.x);float s=pow(abs(cos(2.*an)),18.)*20.+2.;a=lineAA(max(r-s,0.),.8)*step(r,22.);}
   a*=on*(.45+.55*(.5+.5*sin(ph+h*6.2832)));
-  float sy=fract(t/40.)*(uView.y+400.)-200.;float band=exp(-pow((p.y-sy)/60.,2.));
+  float sy=fract(t/40.)*(uView.y+400.)-200.;float band=exp(-sq((p.y-sy)/60.));
   float scan=lineAA(abs(mod(p.y,4.)-2.),.4)*.10*band;
   return min(1.,a*(1.+.8*band)+scan);
 }` },
