@@ -72,7 +72,8 @@
       "css": [
         "src/tasks/styles.css",
         "src/tasks/styles-goals.css",
-        "src/tasks/styles-goal-tab.css"
+        "src/tasks/styles-goal-tab.css",
+        "src/tasks/styles-motion.css"
       ]
     },
     {

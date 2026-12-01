@@ -1,0 +1,113 @@
+/* Task field motion (2.5.1): the add box wakes up on focus and flashes when something goes in;
+   rows and boxes press in on click; ticked text gets its strike drawn in. */
+.nt-add .nd-input {
+  transition: border-color var(--nd-fast, 150ms) ease, box-shadow 0.25s ease, background 0.25s ease, transform 0.25s var(--nd-ease, ease);
+}
+.nt-add:focus-within .nd-input {
+  transform: translateY(-1px);
+  animation: nt-focus-ring 0.55s ease-out;
+}
+@keyframes nt-focus-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--nd-accent, var(--interactive-accent)) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--nd-accent, var(--interactive-accent)) 20%, transparent);
+  }
+}
+/* a light line grows along the bottom edge while the box has focus */
+.nt-add::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--nd-accent, var(--interactive-accent)), transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  pointer-events: none;
+  transition: transform 0.4s var(--nd-ease, ease), opacity 0.3s ease;
+}
+.nt-add:focus-within::after {
+  opacity: 0.9;
+  transform: scaleX(1);
+}
+/* Enter added something: the + spins once and a green ring spreads out */
+.nt-add.is-sent::before {
+  animation: nt-plus-spin 0.45s var(--nd-ease, ease);
+}
+@keyframes nt-plus-spin {
+  50% {
+    transform: translateY(-52%) rotate(270deg) scale(1.45);
+  }
+  to {
+    transform: translateY(-52%) rotate(450deg);
+  }
+}
+.nt-add.is-sent .nd-input {
+  animation: nt-sent 0.55s ease-out;
+}
+@keyframes nt-sent {
+  from {
+    border-color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--nd-go, var(--interactive-accent)) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--nd-go, var(--interactive-accent)) 0%, transparent);
+  }
+}
+/* press feedback */
+.nt-task,
+.ng-row,
+.ng-item {
+  transition: background var(--nd-fast, 150ms) ease, opacity 0.4s ease, transform 0.12s ease;
+}
+.nt-task:active:not(:has(.nt-edit, .nd-input)),
+.ng-row:active,
+.ng-item:active:not(:has(.nd-input)) {
+  transform: scale(0.985);
+}
+.nt-check {
+  transition: background var(--nd-fast, 150ms) ease, border-color var(--nd-fast, 150ms) ease, box-shadow var(--nd-fast, 150ms) ease, transform 0.12s ease;
+}
+.nt-check:hover {
+  transform: scale(1.08);
+}
+.nt-check:active {
+  transform: scale(0.82);
+}
+/* the strike-through fades in instead of appearing at once */
+.nt-task.is-done .nt-text {
+  animation: nt-strike 0.35s ease-out;
+}
+@keyframes nt-strike {
+  from {
+    text-decoration-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-add:focus-within .nd-input,
+  .nt-add.is-sent::before,
+  .nt-add.is-sent .nd-input,
+  .nt-task.is-done .nt-text {
+    animation: none;
+  }
+  .nt-add .nd-input,
+  .nt-add::after,
+  .nt-task,
+  .ng-row,
+  .ng-item,
+  .nt-check {
+    transition: none;
+  }
+  .nt-add:focus-within .nd-input,
+  .nt-task:active,
+  .ng-row:active,
+  .ng-item:active,
+  .nt-check:hover,
+  .nt-check:active {
+    transform: none;
+  }
+}

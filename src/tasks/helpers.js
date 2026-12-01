@@ -85,12 +85,14 @@ const daysBetween = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Da
 const inCarryWindow = (t, todayKey, days) => !t.carriedKey || daysBetween(t.carriedKey, todayKey) <= days;
 /** Tasks the Today tab shows: due today or earlier, today's daily note, carried from earlier days, Quick tasks. */
 const forToday = (t) => t.group !== 'later' || !!t.carriedKey || !!t.quick;
-/** Quick shake, e.g. Enter on an empty add box. */
-function shake(el) {
-  el.removeClass('is-shake');
+/** Restart a one-shot animation class, e.g. is-sent when an add box submits. */
+function replay(el, cls) {
+  el.removeClass(cls);
   void el.offsetWidth; // restart the animation
-  el.addClass('is-shake');
+  el.addClass(cls);
 }
+/** Quick shake, e.g. Enter on an empty add box. */
+const shake = (el) => replay(el, 'is-shake');
 /** True while the user types in an edit field inside `list`: don't touch the list then. */
 const editingIn = (list) => !!(document.activeElement && document.activeElement.matches('.nt-edit') && list.contains(document.activeElement));
 /** Collapse a row out of its list, then remove it. */

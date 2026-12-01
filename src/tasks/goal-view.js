@@ -171,6 +171,7 @@ class GoalView extends ItemView {
       if (!input.value.trim()) return shake(add);
       const v = input.value;
       input.value = '';
+      replay(add, 'is-sent');
       if (this.goal()) p.addGoalNote(this.goal(), v);
     });
     const logEmpty = emptyState(log.body, 'Ticked subgoals and your notes show up here');
@@ -195,6 +196,7 @@ class GoalView extends ItemView {
       if (!input.value.trim()) return shake(add);
       const v = input.value;
       input.value = '';
+      replay(add, 'is-sent');
       if (this.goal()) p.addGoalItem(this.goal(), which, v);
     });
     return {

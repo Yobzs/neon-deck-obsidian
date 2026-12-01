@@ -51,6 +51,7 @@ class TodayView extends ItemView {
       if (!input.value.trim()) return shake(add);
       const v = input.value;
       input.value = '';
+      replay(add, 'is-sent');
       p.addQuickTask(v);
     });
     this.mountPattern();

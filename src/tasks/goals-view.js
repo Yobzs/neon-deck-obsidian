@@ -148,6 +148,7 @@ class GoalsView extends ItemView {
       if (!input.value.trim()) return shake(add);
       const v = input.value;
       input.value = '';
+      replay(add, 'is-sent');
       this.plugin.addGoal(v);
     });
     this.doneCard = widget(root, 'ng-panel ng-done', 'Done', 'check-circle-2', 'finished');

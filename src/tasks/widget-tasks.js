@@ -30,6 +30,7 @@ Object.assign(NeonTasks.prototype, {
       if (!input.value.trim()) return shake(add);
       const v = input.value;
       input.value = '';
+      replay(add, 'is-sent');
       this.addQuickTask(v);
     });
     button(card.actions, { icon: 'calendar-days', cls: 'nd-icon-btn', title: 'Open today’s note', onClick: async () => openFile(this.app, await ensureToday(this.app)) });

@@ -23,6 +23,7 @@ Object.assign(NeonTasks.prototype, {
       if (!input.value.trim()) return shake(add);
       const v = input.value;
       input.value = '';
+      replay(add, 'is-sent');
       this.addGlobal(v);
     });
     let dragId = null;
