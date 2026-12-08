@@ -428,3 +428,11 @@ test('table widths: header key and rename (issue 92)', () => {
   assert.deepEqual(Object.keys(renameWidthKeys(w, 'a.md', 'n.md')), ['n.md', 'dir/b.md', 'dir2/c.md']);
   assert.deepEqual(Object.keys(renameWidthKeys(w, 'dir', 'new')), ['a.md', 'new/b.md', 'dir2/c.md']);
 });
+
+test('lost ticket templates come back only when the folder has none left (issue 94)', () => {
+  const { templatesToRestore } = load('neon-tickets', ['templatesToRestore']);
+  const kept = [{ id: 'a', name: 'A', steps: ['x'] }, { id: 'b', name: 'B', steps: [] }, { name: '', steps: [] }, null];
+  assert.deepEqual(templatesToRestore([], kept).map((t) => t.id), ['a', 'b']);
+  assert.equal(templatesToRestore([{ id: 'a' }], kept).length, 0);
+  assert.equal(templatesToRestore([], undefined).length, 0);
+});

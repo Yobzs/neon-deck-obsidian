@@ -82,8 +82,34 @@ Object.assign(NeonTickets.prototype, {
       if (tpl) out.push({ ...tpl, id: tpl.id || f.path, path: f.path });
     }
     this.templates = out.sort((x, y) => x.name.localeCompare(y.name));
+    if (this.tplReady) await this.keepTemplates();
     this.emitSoon();
     return this.templates;
+  },
+  /* a copy of the template notes outside the vault notes, so notes lost while Neon was not running come back (#94) */
+  tplKeepPath() {
+    return normalizePath(`${this.app.vault.configDir}/neon-deck-data/neon-tickets-templates.json`);
+  },
+  async keepTemplates() {
+    const text = JSON.stringify(this.templates.map(({ path, ...t }) => t));
+    if (text === this.tplKept) return;
+    const fs = this.app.vault.adapter;
+    try {
+      const dir = normalizePath(`${this.app.vault.configDir}/neon-deck-data`);
+      if (!(await fs.exists(dir))) await fs.mkdir(dir);
+      await fs.write(this.tplKeepPath(), text);
+      this.tplKept = text;
+    } catch (e) {
+      console.error('Neon Tickets: could not keep a copy of the templates', e);
+    }
+  },
+  async readKeptTemplates() {
+    try {
+      const list = JSON.parse(await this.app.vault.adapter.read(this.tplKeepPath()));
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
   },
   /** Startup: make the folder (fresh vault), move templates from plugin data into notes once, then read them. */
   async initTemplates() {
@@ -95,6 +121,10 @@ Object.assign(NeonTickets.prototype, {
       this.settings.templatesMigrated = true;
       await this.saveSettings();
     }
+    const lost = templatesToRestore(await this.loadTemplates(), await this.readKeptTemplates());
+    for (const t of lost) await this.writeTemplateNote({ ...t, steps: [...(t.steps || [])], path: '' });
+    if (lost.length) new Notice(`Neon Tickets: ${lost.length} ticket template${lost.length === 1 ? ' was' : 's were'} missing from ${this.templateDir()} and ${lost.length === 1 ? 'was' : 'were'} restored.`);
+    this.tplReady = true;
     await this.loadTemplates();
   },
   /** Write a template's note: its own note, or a new one (an old export snapshot with that name is replaced). */

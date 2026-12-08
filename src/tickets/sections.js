@@ -115,6 +115,10 @@ function templateMarkdown(tpl) {
     '',
   ].join('\n');
 }
+/** Kept templates to write back: all of them when the folder has none left (notes lost outside Neon, #94), else none. */
+function templatesToRestore(found, kept) {
+  return found.length ? [] : (kept || []).filter((t) => t && t.name && Array.isArray(t.steps));
+}
 /** A template note back into { id, name, steps, description, priority, dueDays }; null when it isn't one. */
 function parseTemplateNote(name, text) {
   const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
