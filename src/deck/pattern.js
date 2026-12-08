@@ -22,6 +22,20 @@ const STRENGTH_ALPHA = { subtle: [0.063, 0.45], bold: [0.117, 0.765] };
 const LOOP_MS = 40000; // the pre-2.5 patterns loop seamlessly over this
 const PAT_STILL_S = 137; // the 2.5 patterns' clock (seconds) starts here: also the still frame with reduced motion
 const PAT_WRAP_S = 3600; // and wraps hourly, so float precision never degrades
+// One clock for every pattern view: each view running its own made the same pattern drift apart between
+// panes and jump on every tab switch (user, 8 Dec 2026). Every animating view adds the time since the last tick
+// (any view), so it runs at real speed however many views draw; one timebase (popouts have their own rAF clock).
+const PAT_CLOCK = { t: 0, secs: PAT_STILL_S, last: 0 };
+function tickPatternClock(now) {
+  const c = PAT_CLOCK;
+  if (c.last) {
+    const gap = now - c.last;
+    const dt = gap > 250 || gap < 0 ? 0 : gap; // after a pause (no view animating): carry on, don't jump
+    c.t = (c.t + dt / LOOP_MS) % 1;
+    c.secs = (c.secs + dt / 1000) % PAT_WRAP_S;
+  }
+  c.last = now;
+}
 
 // Closed views hand their canvas + live WebGL context to the next view: creating and losing a context
 // on every view switch blanked the view white for a frame on Wayland/Mesa (user, 1 Dec 2026).
@@ -45,9 +59,6 @@ class PatternLayer {
     this.scroller = scroller;
     this.cardSel = cardSel;
     this.lookFn = opts.look || null; // Look picker: a look of its own ({ pattern, strength, motion, alpha }) instead of the settings
-    this.t = 0;
-    this.secs = PAT_STILL_S;
-    this.last = 0;
     this.progs = new Map(); // pattern -> { pr, u }, compiled on first use
     this.raf = 0;
     this.dirty = true;
@@ -205,14 +216,7 @@ class PatternLayer {
     this.raf = 0;
     if (!this.canvas || !this.host.isConnected) return;
     const anim = this.animating();
-    if (anim) {
-      if (this.last) {
-        const dt = Math.min(now - this.last, 250); // after a pause: carry on, don't jump
-        this.t = (this.t + dt / LOOP_MS) % 1;
-        this.secs = (this.secs + dt / 1000) % PAT_WRAP_S;
-      }
-      this.last = now;
-    } else this.last = 0;
+    if (anim) tickPatternClock(performance.now());
     // ease the mouse light toward on (moved in the last 0.7 s) or off
     const m = this.mouse;
     const target = m && m.at && now - m.at < 700 ? 1 : 0;
@@ -277,10 +281,10 @@ class PatternLayer {
     this.u = prog.u;
     gl.uniform2f(this.u.uRes, this.canvas.width, this.canvas.height);
     gl.uniform2f(this.u.uView, W, H);
-    gl.uniform1f(this.u.uS, this.secs);
+    gl.uniform1f(this.u.uS, PAT_CLOCK.secs);
     gl.uniform1f(this.u.uDpr, dpr);
     gl.uniform1f(this.u.uOff, this.scroller.scrollTop);
-    gl.uniform1f(this.u.uT, this.t);
+    gl.uniform1f(this.u.uT, PAT_CLOCK.t);
     gl.uniform3f(this.u.uCol, ...this.col);
     gl.uniform3f(this.u.uMouse, this.mouse ? this.mouse.x : -9999, this.mouse ? this.mouse.y : -9999, this.mouse ? this.mouse.s : 0);
     gl.uniform1f(this.u.uAOut, aOut);

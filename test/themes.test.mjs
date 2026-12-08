@@ -42,3 +42,14 @@ test('patterns: every one has a label and a shader; the dot-grid ones define fie
     assert.equal(/float vn\(/.test(src), /\b(vn|fbm)\(/.test(e.glsl), `${p} noise`);
   }
 });
+
+test('one pattern clock for every view: real speed with many views, no jump after a pause', () => {
+  const { tickPatternClock, PAT_CLOCK, PAT_STILL_S } = load('neon-deck', ['tickPatternClock', 'PAT_CLOCK', 'PAT_STILL_S']);
+  tickPatternClock(1000); // first tick only starts the clock
+  assert.equal(PAT_CLOCK.secs, PAT_STILL_S);
+  for (const now of [1016, 1016.5, 1032, 1032.4]) tickPatternClock(now); // two views drawing each frame
+  assert.ok(Math.abs(PAT_CLOCK.secs - PAT_STILL_S - 0.0324) < 1e-9);
+  const before = PAT_CLOCK.secs;
+  tickPatternClock(60000); // nothing animated for a minute
+  assert.equal(PAT_CLOCK.secs, before);
+});
