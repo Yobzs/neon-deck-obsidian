@@ -71,3 +71,26 @@ function plainMask(text) {
     .replace(/^#{1,6}\s.*$/gm, blank);
 }
 
+
+/** Question part of a card id ("path|question#2" -> "question#2"). */
+const cardQ = (id) => id.slice(id.indexOf('|') + 1);
+const CARD_KEEP_MS = 30 * 864e5;
+/** Unpaired removed cards keep their history for 30 days, marked gone; a card with the same
+ *  question added anywhere (moved to another note) takes it over. Mutates h. */
+function keepCardHistory(h, gone, added, now) {
+  for (const id of gone) if (h[id]) h[id].gone = h[id].gone || now;
+  for (const id of added) {
+    if (h[id]) {
+      delete h[id].gone;
+      continue;
+    }
+    const from = Object.keys(h).find((k) => h[k].gone && cardQ(k) === cardQ(id));
+    if (from) ((h[id] = h[from]), delete h[id].gone, delete h[from]);
+  }
+}
+/** Drop history of cards gone for more than 30 days. Returns true when anything was dropped. */
+function pruneCardHistory(h, now) {
+  let n = 0;
+  for (const id of Object.keys(h)) if (h[id].gone && now - h[id].gone > CARD_KEEP_MS) (delete h[id], n++);
+  return n > 0;
+}

@@ -99,8 +99,8 @@ Object.assign(NeonResearch.prototype, {
       const old = gone.map((id) => h[id]);
       gone.forEach((id) => delete h[id]);
       added.forEach((id, i) => old[i] && !h[id] && (h[id] = old[i]));
-      this.saveSoon();
-    }
+    } else keepCardHistory(h, gone, added, Date.now());
+    if (gone.length || added.length) this.saveSoon();
     this.emitSoon();
   },
   cardsUnder(folder) {

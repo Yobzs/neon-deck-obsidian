@@ -95,6 +95,8 @@ Object.assign(NeonTime.prototype, {
     // short sessions on the same note (e.g. between glances at the dashboard) add up;
     // once they reach a minute they become one entry
     let pend = this.pending.get(s.path);
+    // a bit left from an earlier day stays on that day instead of being dropped
+    if (pend && pend.key !== key) this.changed(this.savePendingEntry(s.path, pend));
     if (!pend || pend.key !== key) pend = { key, start, end, ms: 0, cat: s.cat, name: s.name, jira: s.jira };
     pend.cat = s.cat;
     pend.ms += ms;
@@ -111,16 +113,20 @@ Object.assign(NeonTime.prototype, {
     }
   },
 
+  /** Store one pending bit as an entry on its own day; returns the day key. */
+  savePendingEntry(path, pd) {
+    const entries = this.day(pd.key).entries;
+    entries.push({ id: newId(), start: pd.start, end: pd.end, ms: pd.ms, cat: pd.cat, note: '', path, jira: pd.jira, source: 'auto' });
+    entries.sort((a, b) => a.start - b.start);
+    return pd.key;
+  },
   /** Save the short bits of work not saved yet as entries (on pause and unload). Returns the day keys touched. */
   flushPending() {
     const keys = new Set();
     for (const [path, pd] of this.pending) {
       const f = this.app.vault.getAbstractFileByPath(path);
       if (f instanceof TFile && !this.trackCat(f)) continue;
-      const entries = this.day(pd.key).entries;
-      entries.push({ id: newId(), start: pd.start, end: pd.end, ms: pd.ms, cat: pd.cat, note: '', path, jira: pd.jira, source: 'auto' });
-      entries.sort((a, b) => a.start - b.start);
-      keys.add(pd.key);
+      keys.add(this.savePendingEntry(path, pd));
     }
     this.pending.clear();
     return keys;

@@ -34,6 +34,7 @@ class NeonResearch extends Plugin {
     if (!Array.isArray(this.settings.open)) this.settings.open = [];
     this.settings.researchTopics = normalizeResearchTopics(this.settings.researchTopics);
     if (!this.settings.cards || typeof this.settings.cards !== 'object') this.settings.cards = {};
+    if (pruneCardHistory(this.settings.cards, Date.now())) this.saveSoon();
     const s = this.settings;
     if (!Array.isArray(s.roots) || !s.roots.length) s.roots = [{ name: 'Research', path: normalizePath(s.root || NR_DEFAULTS.root) }, { name: 'School', path: 'Learning/School' }];
     s.roots = s.roots.filter((r) => r && typeof r.path === 'string' && r.path.trim()).map((r) => ({ name: String(r.name || r.path.split('/').pop()), path: normalizePath(r.path) }));
@@ -111,8 +112,9 @@ class NeonResearch extends Plugin {
     this.registerEvent(
       this.app.vault.on('delete', (f) => {
         for (const p of [...this.cardText.keys()]) if (p === f.path || p.startsWith(f.path + '/')) (this.cardText.delete(p), this.cardCache.delete(p));
-        // forget quiz history of deleted notes, and the open state of deleted folders
-        for (const id of Object.keys(this.settings.cards)) if (id.startsWith(f.path + '|') || id.startsWith(f.path + '/')) delete this.settings.cards[id];
+        // quiz history of deleted notes is kept 30 days (its cards may reappear elsewhere); open state of deleted folders goes
+        const ids = Object.keys(this.settings.cards).filter((id) => id.startsWith(f.path + '|') || id.startsWith(f.path + '/'));
+        keepCardHistory(this.settings.cards, ids, [], Date.now());
         this.settings.open = this.settings.open.filter((x) => x !== f.path && !x.startsWith(f.path + '/'));
         this.saveSoon();
         this.emitSoon();

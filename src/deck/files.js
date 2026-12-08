@@ -285,17 +285,20 @@ Object.assign(NeonDeck.prototype, {
   },
   async totalWords(md) {
     let total = 0;
-    for (const f of md.slice(0, 5000)) {
+    let reads = 0;
+    for (const f of md) {
+      if (this.app.vault.getAbstractFileByPath(f.path) !== f) continue; // deleted since the list was made
       const c = this.wordCache.get(f.path);
       if (c && c.mtime === f.stat.mtime) {
         total += c.words;
         continue;
       }
-      const text = await this.app.vault.cachedRead(f).catch(() => null); // deleted mid-count: skip it
+      const text = await this.app.vault.cachedRead(f).catch(() => null);
       if (text === null) continue;
       const words = countWords(text);
       this.wordCache.set(f.path, { mtime: f.stat.mtime, words });
       total += words;
+      if (++reads % 500 === 0) await new Promise((r) => window.setTimeout(r)); // big vaults: let Obsidian breathe
     }
     return total;
   },
