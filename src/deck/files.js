@@ -291,7 +291,9 @@ Object.assign(NeonDeck.prototype, {
         total += c.words;
         continue;
       }
-      const words = countWords(await this.app.vault.cachedRead(f));
+      const text = await this.app.vault.cachedRead(f).catch(() => null); // deleted mid-count: skip it
+      if (text === null) continue;
+      const words = countWords(text);
       this.wordCache.set(f.path, { mtime: f.stat.mtime, words });
       total += words;
     }

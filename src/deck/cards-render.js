@@ -176,7 +176,7 @@ Object.assign(CardsView.prototype, {
     const key = `${file.path}:${file.stat.mtime}:${max}`;
     let t = this.excerpts.get(key);
     if (t === undefined) {
-      t = excerptOf(await this.app.vault.cachedRead(file), max);
+      t = excerptOf(await this.app.vault.cachedRead(file).catch(() => ''), max); // deleted mid-render: empty excerpt
       if (this.excerpts.size > 2000) this.excerpts.clear();
       this.excerpts.set(key, t);
     }

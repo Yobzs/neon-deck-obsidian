@@ -41,22 +41,27 @@ class NeonTime extends Plugin {
     // activity in the focused note keeps the session alive
     // every window counts: the main one and notes moved to a new window (popouts)
     const touch = (e) => this.touch(e);
-    const watched = new WeakSet();
+    // own listeners per window, dropped on window-close so closed popouts aren't kept in memory
+    const watched = new Map();
     const watch = (win) => {
       if (!win || watched.has(win)) return;
-      watched.add(win);
+      const ac = new AbortController();
+      watched.set(win, ac);
       const doc = win.document;
-      this.registerDomEvent(doc, 'keydown', touch, true);
-      this.registerDomEvent(doc, 'mousedown', touch, true);
-      this.registerDomEvent(doc, 'wheel', touch, { capture: true, passive: true });
-      this.registerDomEvent(doc, 'scroll', touch, { capture: true, passive: true });
+      const on = (t, type, fn, opts) => t.addEventListener(type, fn, { capture: true, ...opts, signal: ac.signal });
+      on(doc, 'keydown', touch);
+      on(doc, 'mousedown', touch);
+      on(doc, 'wheel', touch, { passive: true });
+      on(doc, 'scroll', touch, { passive: true });
       // leaving Obsidian keeps the session open: time away counts if you're back within the idle
       // cutoff, else the session ends at the last activity (checked on return and every 15 s)
-      this.registerDomEvent(win, 'focus', () => this.tick());
-      this.registerDomEvent(doc, 'visibilitychange', () => !doc.hidden && this.tick());
+      on(win, 'focus', () => this.tick(), { capture: false });
+      on(doc, 'visibilitychange', () => !doc.hidden && this.tick(), { capture: false });
     };
     watch(window);
+    this.register(() => watched.forEach((ac) => ac.abort()));
     this.registerEvent(this.app.workspace.on('window-open', (_w, win) => watch(win)));
+    this.registerEvent(this.app.workspace.on('window-close', (_w, win) => (watched.get(win)?.abort(), watched.delete(win))));
     this.app.workspace.onLayoutReady(() => this.app.workspace.iterateAllLeaves((l) => watch(l.view.containerEl.win)));
     // switching tabs ends the session, unless it's still the same note
     this.registerEvent(

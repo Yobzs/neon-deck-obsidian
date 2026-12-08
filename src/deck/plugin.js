@@ -104,6 +104,7 @@ class NeonDeck extends Plugin {
     );
     this.registerEvent(
       this.app.vault.on('delete', (f) => {
+        this.wordCache.delete(f.path);
         if (this.settings.seen[f.path]) {
           delete this.settings.seen[f.path];
           this.saveSoon();
