@@ -466,3 +466,30 @@ test('Fix properties keeps an old category key that holds real text', async () =
   assert.equal(flag.ops, undefined);
   assert.equal(flag.operations, true);
 });
+
+test('saving a template keeps what was written by hand in its note', () => {
+  const { mergeTemplateNote, parseTemplateNote } = load('neon-tickets', ['mergeTemplateNote', 'parseTemplateNote']);
+  const hand = '---\ntype: ticket-template\ntemplate: "t1"\npriority: low\nowner: Sam\n---\n# Mine\n## Steps\n- [x] One\n- [ ] Two\n## Notes\nfree text\n';
+  const tpl = { id: 't1', name: 'Mine', steps: ['One', 'Two', 'Three'], description: 'New desc', priority: 'high', dueDays: 3 };
+  const out = mergeTemplateNote(hand, tpl);
+  assert.match(out, /^owner: Sam$/m);
+  assert.match(out, /## Notes\nfree text/);
+  assert.match(out, /^# Mine$/m);
+  const back = parseTemplateNote('Mine', out);
+  assert.deepEqual([...back.steps], ['One', 'Two', 'Three']);
+  assert.equal(back.priority, 'high');
+  assert.equal(back.dueDays, 3);
+  assert.equal(back.description, 'New desc');
+  assert.equal(mergeTemplateNote(out, tpl), out); // saving again changes nothing
+  // an old export snapshot is replaced by the template
+  assert.equal(parseTemplateNote('X', mergeTemplateNote('---\ntype: ticket-template-export\n---\nold', tpl)).priority, 'high');
+});
+
+test('a screenshot another note still links is not trashed', () => {
+  const { NeonTickets } = load('neon-tickets', ['NeonTickets']);
+  const ctx = { app: { metadataCache: { resolvedLinks: { 'T.md': { 'img.png': 1 }, 'Other.md': { 'img.png': 1 }, 'U.md': { 'b.png': 1 } } } } };
+  const f = (path) => ({ path });
+  assert.equal(NeonTickets.prototype.linkedElsewhere.call(ctx, f('img.png'), ['T.md']), true);
+  assert.equal(NeonTickets.prototype.linkedElsewhere.call(ctx, f('img.png'), ['T.md', 'Other.md']), false);
+  assert.equal(NeonTickets.prototype.linkedElsewhere.call(ctx, f('b.png'), ['U.md']), false);
+});

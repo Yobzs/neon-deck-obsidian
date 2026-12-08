@@ -174,6 +174,7 @@ Object.assign(NeonDeck.prototype, {
     }).open();
   },
   async moveTo(f, dest) {
+    if (f instanceof TFolder && (dest === f.path || dest.startsWith(f.path + '/'))) return new Notice('A folder can’t be moved into itself');
     const np = normalizePath((dest === '/' ? '' : dest + '/') + f.name);
     if (this.app.vault.getAbstractFileByPath(np)) return new Notice('Something with that name already exists there');
     await this.app.fileManager.renameFile(f, np);

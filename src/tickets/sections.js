@@ -115,6 +115,28 @@ function templateMarkdown(tpl) {
     '',
   ].join('\n');
 }
+/** A template saved over its existing note: owned properties and the Description / Next steps sections are replaced,
+ *  everything else the user wrote there (other properties, sections, notes) is kept. Not a template yet: the fresh note. */
+function mergeTemplateNote(old, tpl) {
+  const fresh = templateMarkdown(tpl);
+  const m = old.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/);
+  if (!m || !parseTemplateNote('', old)) return fresh;
+  const own = ['type', 'untracked', 'template', 'priority', 'due_days'];
+  const ownFm = fresh.match(/^---\n([\s\S]*?)\n---/)[1].split('\n');
+  const otherFm = m[1].split(/\r?\n/).filter((l) => !own.includes((l.match(/^([\w-]+):/) || [])[1]));
+  const lines = old.slice(m[0].length).split('\n');
+  const put = (key, body, head) => {
+    const sec = findSection(lines, key);
+    if (sec) lines.splice(sec[0] + 1, sec[1] - sec[0] - 1, ...body, '');
+    else {
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      lines.push('', head, ...body, '');
+    }
+  };
+  put('description', tpl.description ? [tpl.description] : [], '## Description');
+  put('steps', tpl.steps.map((s) => `- [ ] ${s}`), '## Next steps');
+  return ['---', ...ownFm, ...otherFm, '---', ...lines].join('\n');
+}
 /** Kept templates to write back: all of them when the folder has none left (notes lost outside Neon, #94), else none. */
 function templatesToRestore(found, kept) {
   return found.length ? [] : (kept || []).filter((t) => t && t.name && Array.isArray(t.steps));

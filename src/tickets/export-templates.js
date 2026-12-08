@@ -142,7 +142,7 @@ Object.assign(NeonTickets.prototype, {
       const old = this.app.vault.getAbstractFileByPath(want);
       if (old instanceof TFile && /^type:\s*ticket-template-export\s*$/m.test(await this.app.vault.read(old))) f = old;
     }
-    if (f) await writeNote(this.app, f, () => md);
+    if (f) await writeNote(this.app, f, (old) => mergeTemplateNote(old, tpl)); // hand edits in the note stay
     else f = await createUnique(this.app, dir, safeName(tpl.name) || 'Ticket template', md);
     return f;
   },

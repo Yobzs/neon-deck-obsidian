@@ -107,7 +107,12 @@ Object.assign(NeonTickets.prototype, {
       if (i !== -1) lines.splice(i, 1);
       return lines.join('\n');
     });
-    if (f) await this.app.vault.trash(f, true);
+    if (f && !this.linkedElsewhere(f, [t.file.path])) await this.app.vault.trash(f, true);
+  },
+  /** True when a note other than `from` (paths) still links to `file`: then it must not go to the trash. */
+  linkedElsewhere(file, from) {
+    const links = this.app.metadataCache.resolvedLinks || {};
+    return Object.keys(links).some((src) => !from.includes(src) && links[src] && links[src][file.path]);
   },
 
   /** Move done tickets (and optionally their screenshots and reports) to the system trash; tidy empty Done folders. */
@@ -129,6 +134,9 @@ Object.assign(NeonTickets.prototype, {
       }
       files.add(t.file);
     }
+    // a screenshot or report another note still links stays (only the cleared tickets' own files go)
+    const from = list.map((t) => t.file.path);
+    for (const f of [...files]) if (!from.includes(f.path) && this.linkedElsewhere(f, from)) files.delete(f);
     let n = 0;
     for (const f of files) {
       try {
