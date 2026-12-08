@@ -313,12 +313,10 @@ class DashboardView extends ItemView {
     if (token === this.dataToken && this.wordsEl) this.countTo(this.wordsEl, 'pulse:words', words);
   }
   perDay(list, key) {
-    const out = [];
-    for (let i = 6; i >= 0; i--) {
-      const k = moment().subtract(i, 'days').format('YYYY-MM-DD');
-      out.push(list.filter((x) => dayKey(key(x)) === k).length);
-    }
-    return out;
+    const today = moment().startOf('day');
+    const b = [];
+    for (let i = 6; i >= -1; i--) b.push(today.clone().subtract(i, 'days').valueOf()); // local midnights (DST-safe)
+    return countPerDay(list.map(key), b);
   }
   renderStats(d) {
     const b = this.stats.body;

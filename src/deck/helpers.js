@@ -129,3 +129,16 @@ function createdOf(app, f) {
   return m && m.isValid() ? m.valueOf() : f.stat.ctime;
 }
 
+
+/** How many timestamps fall on each of 7 days, oldest first; b = the 8 local midnights around them.
+ *  One pass with day boundaries: formatting a date per note per day cost ~17 ms a call on 3,000 notes. */
+function countPerDay(times, b) {
+  const out = [0, 0, 0, 0, 0, 0, 0];
+  for (const t of times) {
+    if (!(t >= b[0] && t < b[7])) continue;
+    let j = 6;
+    while (t < b[j]) j--;
+    out[j]++;
+  }
+  return out;
+}

@@ -493,3 +493,11 @@ test('a screenshot another note still links is not trashed', () => {
   assert.equal(NeonTickets.prototype.linkedElsewhere.call(ctx, f('img.png'), ['T.md', 'Other.md']), false);
   assert.equal(NeonTickets.prototype.linkedElsewhere.call(ctx, f('b.png'), ['U.md']), false);
 });
+
+test('dashboard sparklines count per local day in one pass', () => {
+  const { countPerDay } = load('neon-deck', ['countPerDay']);
+  const day = (d, h = 0, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  const b = [2, 3, 4, 5, 6, 7, 8, 9].map((d) => day(d)); // Dec 2 .. Dec 9 local midnights
+  const times = [day(8, 23, 59), day(8), day(2), day(1, 23, 59), day(9), day(5, 12)];
+  assert.deepEqual([...countPerDay(times, b)], [1, 0, 0, 1, 0, 0, 2]);
+});
