@@ -3,7 +3,7 @@
 Obsidian plugin by Yobzs (one plugin, six modules). Plain JavaScript, no runtime dependencies, no bundler: `tools/build.mjs` joins `src/` files in the order listed in `tools/files.json`.
 
 ## Knowledge graph first (saves tokens)
-If `~/.claude/graphify/neon-deck/` exists, ask it before reading code: `cd ~/.claude/graphify/neon-deck && graphify query "<question>"` (also `graphify explain "<name>"`, `graphify path "A" "B"`), then open only the files it names. After changing code: `~/.claude/graphify/neon-deck/sync.sh && graphify update` from that folder. Delegation follows the team in `~/.claude/CLAUDE.md` (#60): the `architect` agent (Fable 5.2, `.claude/agents/architect.md`) is the project manager for scope, important features and architecture; Opus leads; `planner` (Sonnet) splits big-but-simple work; `scout`/`worker` (Haiku) do most of it.
+If `~/.claude/graphify/neon-deck/` exists, ask it before reading code: `cd ~/.claude/graphify/neon-deck && graphify query "<question>"` (also `graphify explain "<name>"`, `graphify path "A" "B"`), then open only the files it names. After changing code: `~/.claude/graphify/neon-deck/sync.sh && graphify update` from that folder. Delegation follows the team in `~/.claude/CLAUDE.md` (#60): Opus 5.5 (the main session) is architect, project manager and lead (user, 2026-12-08); the `architect` agent (`.claude/agents/architect.md`, Opus) gives a second opinion on big design changes; `planner` (Sonnet) splits big-but-simple work; `scout`/`worker` (Haiku) do most of it.
 
 ## Where things are
 - `docs/architecture.md` is the current design (modules, rules, build). `MAP.md` lists every source file and every function/class/method in it (regenerate: `node tools/map.mjs`). Find code there first, then open only that file.
