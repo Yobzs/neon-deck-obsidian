@@ -103,7 +103,14 @@ class NeonWrite extends Plugin {
       }
     });
     // Live Preview draws tables as widgets the post processor never sees
-    if (cmView) this.registerEditorExtension(cmView.EditorView.updateListener.of((u) => window.requestAnimationFrame(() => this.sizeEditorTables(u.view))));
+    if (cmView) this.registerEditorExtension(cmView.EditorView.updateListener.of((u) => {
+      const v = u.view;
+      if (v.nwSizeRaf) return; // several updates in one frame: size the tables once
+      v.nwSizeRaf = window.requestAnimationFrame(() => {
+        v.nwSizeRaf = 0;
+        this.sizeEditorTables(v);
+      });
+    }));
     this.settings.tableWidths = { ...(this.settings.tableWidths || {}) }; // own copy, never the shared default
     this.registerEvent(
       this.app.vault.on('rename', (f, old) => {

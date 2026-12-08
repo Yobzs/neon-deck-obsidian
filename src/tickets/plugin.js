@@ -96,7 +96,7 @@ class NeonTickets extends Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.hookCore();
       this.initTemplates().catch((e) => console.error('Neon Tickets: templates', e));
-      window.setTimeout(async () => {
+      this.startTimer = window.setTimeout(async () => {
         // file any done tickets that were left in the ticket folder
         if (this.settings.autoFile) await this.fileAllDone(false);
         this.checkReminders();
@@ -105,6 +105,7 @@ class NeonTickets extends Plugin {
     });
   }
   onunload() {
+    window.clearTimeout(this.startTimer); // never file tickets after the module was turned off
     if (this.fileTimers) for (const id of this.fileTimers.values()) window.clearTimeout(id);
     const api = deckApi(this.app);
     if (api) {

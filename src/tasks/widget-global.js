@@ -167,6 +167,8 @@ Object.assign(NeonTasks.prototype, {
     return f instanceof TFile ? f : null;
   },
   async writeBackup(notify) {
+    // fresh plugin data with no tasks must not overwrite the backup it may still restore from
+    if (backupWouldWipe(this.freshData, this.settings.globalTasks)) return;
     try {
       const path = normalizePath(this.settings.backupPath);
       const items = this.settings.globalTasks;

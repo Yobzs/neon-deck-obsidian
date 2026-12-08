@@ -114,7 +114,7 @@ Object.assign(NeonTasks.prototype, {
     let f = this.app.vault.getAbstractFileByPath(path);
     if (!(f instanceof TFile)) {
       await ensureFolder(this.app, path.split('/').slice(0, -1).join('/'));
-      f = await this.app.vault.create(path, `---\ntags:\n  - tasks\n---\n# Quick tasks\n\nAdded from the dashboard. Stays until ticked.\n\n`);
+      f = await createOrGet(this.app, path, `---\ntags:\n  - tasks\n---\n# Quick tasks\n\nAdded from the dashboard. Stays until ticked.\n\n`);
     }
     await writeNote(this.app, f, (d) => d.replace(/\s*$/, '') + `\n- [ ] ${text}\n`);
   },

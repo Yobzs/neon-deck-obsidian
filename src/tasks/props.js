@@ -116,7 +116,8 @@ Object.assign(NeonTasks.prototype, {
       for (const [old, c] of Object.entries(CAT_ALIAS)) {
         if (fm[old] != null) {
           if (isTrue(fm[old])) fm[c] = true;
-          delete fm[old];
+          // only yes/no style values are the old category flag; anything else is the user's text: keep it
+          if (isTrue(fm[old]) || /^(false|no|0|)$/i.test(String(fm[old]))) delete fm[old];
         }
       }
       if (Array.isArray(fm.tags)) fm.tags = [...new Set(fm.tags.map((t) => (CAT_ALIAS[String(t).toLowerCase()] ? CAT_ALIAS[String(t).toLowerCase()] : t)))];

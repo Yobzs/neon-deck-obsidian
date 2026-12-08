@@ -436,3 +436,33 @@ test('lost ticket templates come back only when the folder has none left (issue 
   assert.equal(templatesToRestore([{ id: 'a' }], kept).length, 0);
   assert.equal(templatesToRestore([], undefined).length, 0);
 });
+
+test('fresh plugin data with no global tasks never overwrites the backup note', () => {
+  const { backupWouldWipe } = load('neon-tasks', ['backupWouldWipe']);
+  assert.equal(backupWouldWipe(true, []), true);
+  assert.equal(backupWouldWipe(true, ['a']), false);
+  assert.equal(backupWouldWipe(false, []), false);
+});
+
+test('a second create of the same note returns the note instead of failing', async () => {
+  const { createOrGet, TFile } = load('neon-tasks', ['createOrGet', 'TFile']);
+  const f = Object.create(TFile.prototype);
+  const app = { vault: { create: async () => { throw new Error('File already exists.'); }, getAbstractFileByPath: () => f } };
+  assert.equal(await createOrGet(app, 'Quick.md', ''), f);
+  app.vault.getAbstractFileByPath = () => null;
+  await assert.rejects(createOrGet(app, 'Quick.md', ''));
+});
+
+test('Fix properties keeps an old category key that holds real text', async () => {
+  const { NeonTasks } = load('neon-tasks', ['NeonTasks']);
+  const run = async (fm) => {
+    const app = { metadataCache: { getFileCache: () => ({ frontmatter: fm }) }, fileManager: { processFrontMatter: async (f, fn) => fn(fm) } };
+    await NeonTasks.prototype.fixProps.call({ app, settings: {} }, { path: 'a.md', stat: { ctime: 0, mtime: 0 } });
+    return fm;
+  };
+  const kept = await run({ ops: 'call the supplier' });
+  assert.equal(kept.ops, 'call the supplier');
+  const flag = await run({ ops: true });
+  assert.equal(flag.ops, undefined);
+  assert.equal(flag.operations, true);
+});

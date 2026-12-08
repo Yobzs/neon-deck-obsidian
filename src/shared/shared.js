@@ -216,6 +216,8 @@ function parseDay(v) {
   const m = moment(String(v).trim(), ['YYYY-MM-DD', 'YYYY-MM-DDTHH:mm', 'YYYY-MM-DD HH:mm', 'DD.MM.YYYY', 'D.M.YYYY'], true);
   return m.isValid() ? m : null;
 }
+/** A backup write that would replace the saved global tasks with nothing, right after the plugin data was lost. */
+const backupWouldWipe = (fresh, items) => !!fresh && !(items && items.length);
 const isTrue = (v) => v === true || v === 1 || /^(true|yes)$/i.test(v);
 function fmTags(fm) {
   if (!fm) return [];
@@ -339,6 +341,16 @@ function uniquePath(app, folder, name, ext = 'md') {
   while (app.vault.getAbstractFileByPath(normalizePath(`${base}${candidate}.${ext}`))) candidate = `${clean} ${i++}`;
   return normalizePath(`${base}${candidate}.${ext}`);
 }
+/** vault.create, or the note itself when another call created it a moment earlier (double click, two quick adds). */
+async function createOrGet(app, path, content) {
+  try {
+    return await app.vault.create(path, content);
+  } catch (e) {
+    const f = app.vault.getAbstractFileByPath(path);
+    if (f instanceof TFile) return f;
+    throw e;
+  }
+}
 async function createUnique(app, folder, name, content = '') {
   await ensureFolder(app, folder);
   return app.vault.create(uniquePath(app, folder, name), content);
@@ -420,7 +432,7 @@ async function ensureToday(app) {
   }
   content = applyTemplate(content, moment(), path.split('/').pop().replace(/\.md$/, ''));
   await ensureFolder(app, o.folder);
-  return app.vault.create(path, content);
+  return createOrGet(app, path, content);
 }
 
 /* ---- note writes ------------------------------------------------------ */
