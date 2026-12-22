@@ -19,7 +19,6 @@ class NeonDeck extends Plugin {
     this.services = new Map();
     this.dragging = null;
     this.api = this.buildApi();
-    this.loadFonts();
     this.applyLook();
 
     this.registerView(VIEW_DASH, (leaf) => new DashboardView(leaf, this));
@@ -29,14 +28,14 @@ class NeonDeck extends Plugin {
 
     this.addRibbonIcon('layout-dashboard', 'Neon Deck dashboard', () => this.activate(VIEW_DASH, 'tab'));
     this.addRibbonIcon('layout-grid', 'Card explorer', () => this.activate(VIEW_CARDS, 'tab'));
-    this.addRibbonIcon('waypoints', 'Note graph', () => this.openGraph('notes'));
+    this.addRibbonIcon('waypoints', 'Note graph', () => this.openGraph());
 
     const cmds = [
       ['open-dashboard', 'Open dashboard', () => this.activate(VIEW_DASH, 'tab')],
       ['open-cards', 'Open card explorer (tab)', () => this.activate(VIEW_CARDS, 'tab')],
       ['open-cards-sidebar', 'Open card explorer (sidebar)', () => this.activate(VIEW_CARDS, 'left')],
-      ['open-graph', 'Open note graph', () => this.openGraph('notes')],
-      ['graph-active-note', 'Note graph of active note', () => this.openGraph('notes', 'note')],
+      ['open-graph', 'Open note graph', () => this.openGraph()],
+      ['graph-active-note', 'Note graph of active note', () => this.openGraph('note')],
       ['open-today', 'Open today’s daily note', () => this.openToday()],
       ['choose-look', 'Choose look…', () => new LookPicker(this).open()],
       ['toggle-light-dark', 'Toggle light / dark mode', () => this.toggleLightDark()],
@@ -122,7 +121,6 @@ class NeonDeck extends Plugin {
 
   onunload() {
     if (this._saveSoon) (this._saveSoon.cancel(), this.saveSettings()); // don't lose the last 4 s of changes
-    if (this.fontStyle) this.fontStyle.remove();
     drainPatternPool(); // pooled pattern contexts (pattern.js)
     document.body.removeClass('nd-themed', ...THEMES.map((x) => `nd-theme-${x}`));
     this.app.workspace.trigger('neon-deck:core-unloaded');
@@ -187,7 +185,7 @@ class NeonDeck extends Plugin {
         changed('neon-deck:facts-changed');
       },
       unregisterFacts(id) {
-        p.facts.delete(id);
+        if (p.facts.delete(id)) changed('neon-deck:facts-changed');
       },
       factsChanged: () => changed('neon-deck:facts-changed'),
       /** Recently done: a module offers its log (ticked tasks, tickets set to Done/Waiting); the Deck only merges and draws */
@@ -225,14 +223,8 @@ class NeonDeck extends Plugin {
       unprovide(name) {
         p.services.delete(name);
       },
-      service: (name) => p.services.get(name) || null,
-      openFile: (f, e, line) => openFile(p.app, f, e, line),
-      bindFileMouse: (el, f, view) => p.bindFileMouse(el, f, view),
       /** the live dashboard pattern behind any element; returns { kick, destroy } */
       mountPattern: (host, scroller, cardSel) => new PatternLayer(p, host, scroller, cardSel),
-      fileMenu: (f, e, extra) => p.fileMenu(f, e, extra),
-      onLook: (fn) => p.onLook(fn),
-      theme: () => p.settings.theme,
     };
   }
   registerCapture(def) {
@@ -279,15 +271,6 @@ class NeonDeck extends Plugin {
   }
   captureTargets() {
     return [...this.captures.values()].sort((a, b) => (a.order ?? 50) - (b.order ?? 50));
-  }
-
-  loadFonts() {
-    if (this.manifest.fontsInCss) return; // Neon Deck 2: the fonts are inside styles.css
-    const dir = this.manifest.dir;
-    const url = (f) => this.app.vault.adapter.getResourcePath(normalizePath(`${dir}/fonts/${f}`));
-    const face = (family, file) => `@font-face{font-family:"${family}";src:url("${url(file)}") format("truetype");font-weight:100 900;font-style:normal;font-display:swap;}`;
-    this.fontStyle = document.head.createEl('style', { attr: { id: 'neon-deck-fonts' } });
-    this.fontStyle.textContent = [face('Unbounded', 'Unbounded.ttf'), face('Space Grotesk', 'SpaceGrotesk.ttf'), face('JetBrains Mono', 'JetBrainsMono.ttf')].join('\n');
   }
 
   /* look: theme + pattern -------------------------------------------------- */

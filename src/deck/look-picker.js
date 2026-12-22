@@ -276,9 +276,14 @@ class LookPicker extends Modal {
     if (e.target && e.target.matches && e.target.matches('input')) {
       if (e.key !== 'Enter' && e.key !== 'Escape' && e.key !== 'ArrowDown') return;
     }
+    const onButton = e.target && e.target.matches && e.target.matches('button:not(.nd-lp-item, .nd-lp-tab)');
+    if (onButton && (e.key === 'Enter' || e.key === 'Tab')) return; // the button's own key, and on to the next one
     const move = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 'down', ArrowUp: 'up' }[e.key];
     if (e.key === 'Enter') return e.preventDefault(), this.apply();
+    // Tab goes themes -> patterns -> the buttons, Shift+Tab back: never a trap
     if (e.key === 'Tab') {
+      if (e.shiftKey && this.focus === 'themes') return;
+      if (!e.shiftKey && this.focus === 'patterns') return e.preventDefault(), this.modePills.el.querySelector('button').focus();
       e.preventDefault();
       return this.showTab(this.focus === 'themes' ? 'patterns' : 'themes');
     }

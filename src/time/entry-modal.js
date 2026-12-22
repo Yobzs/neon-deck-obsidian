@@ -89,7 +89,7 @@ class EntryModal extends Modal {
     let note;
     let jira;
     if (!this.isBreak) {
-      cat = pills(field('Category'), TIME_CATS.map((k) => [k, CAT_LABEL[k]]), TIME_CATS.includes(normCat(e.cat)) ? normCat(e.cat) : defaultCat(), null, 'tm-cats');
+      cat = pills(field('Category'), TIME_CATS.map((k) => [k, CAT_LABEL[k]]), TIME_CATS.includes(normCat(e.cat)) ? normCat(e.cat) : this.isNew ? defaultCat() : null, null, 'tm-cats');
       for (const k of TIME_CATS) cat.btns.get(k).style.setProperty('--pill-accent', catColor(k));
       note = field('What did you do?').createEl('input', { cls: 'nd-input', attr: { type: 'text', placeholder: 'e.g. CRM ticket 8812' } });
       note.value = e.note || '';
@@ -119,7 +119,7 @@ class EntryModal extends Modal {
         return;
       }
       this.close();
-      Object.assign(v, { cat: cat.get() || 'other', note: note.value.trim(), jira: jira.value.trim() });
+      Object.assign(v, { cat: cat.get() || (!this.isNew && e.cat) || 'other', note: note.value.trim(), jira: jira.value.trim() });
       if (this.isNew) p.addEntry({ ...v, path: e.path || '', source: e.source || 'manual' });
       else p.updateEntry(e, v);
     };

@@ -26,16 +26,18 @@ function insertTable(editor, rows, cols) {
 }
 /** Is this line inside a ``` code block? */
 function inCodeBlock(editor, line) {
-  let open = false;
-  for (let i = 0; i < line; i++) if (/^\s*(```|~~~)/.test(editor.getLine(i))) open = !open;
-  return open;
+  const scan = fenceScan();
+  for (let i = 0; i < line; i++) scan(editor.getLine(i));
+  return scan.open();
 }
-/** Replace the current line's block marker (heading, list, quote, task) with `prefix`. */
+/** Replace the current line's block marker (heading, list, quote, task) with `prefix`; nested lines keep their indent, headings have none. */
 function setLinePrefix(editor, prefix) {
   const l = editor.getCursor().line;
-  const body = editor.getLine(l).replace(/^\s*(#{1,6}\s+|[-*+]\s+\[.\]\s+|[-*+]\s+|\d+[.)]\s+|>\s?)?/, '');
-  editor.setLine(l, prefix + body);
-  editor.setCursor({ line: l, ch: (prefix + body).length });
+  const text = editor.getLine(l);
+  const m = text.match(/^(\s*)(#{1,6}\s+|[-*+]\s+\[.\]\s+|[-*+]\s+|\d+[.)]\s+|>\s?)?/);
+  const next = (prefix.startsWith('#') ? '' : m[1]) + prefix + text.slice(m[0].length);
+  editor.setLine(l, next);
+  editor.setCursor({ line: l, ch: next.length });
 }
 /** Where the caret is on screen (for placing popovers), or null. */
 function caretRect(editor) {

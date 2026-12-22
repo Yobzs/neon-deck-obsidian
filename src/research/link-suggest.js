@@ -23,7 +23,8 @@ class LinkSuggestModal extends Modal {
         icon: 'link',
         text: 'Link',
         onClick: async () => {
-          await this.plugin.linkMention(this.file, h.target);
+          await this.plugin.linkMention(this.file, h);
+          h.done = true;
           r.addClass('is-done');
           r.querySelector('button').remove();
         },
@@ -35,9 +36,10 @@ class LinkSuggestModal extends Modal {
       text: `Link all (${this.hits.length})`,
       cls: 'mod-cta',
       onClick: async () => {
-        for (const h of this.hits) await this.plugin.linkMention(this.file, h.target);
+        const todo = this.hits.filter((h) => !h.done).sort((a, b) => b.at - a.at); // last first: the places before it stay right
+        for (const h of todo) await this.plugin.linkMention(this.file, h);
         this.close();
-        new Notice(`Linked ${this.hits.length} mention${this.hits.length === 1 ? '' : 's'}`);
+        new Notice(`Linked ${todo.length} mention${todo.length === 1 ? '' : 's'}`);
       },
     });
   }

@@ -73,7 +73,7 @@ class NeonSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName('Show cards in the left sidebar').addToggle((t) => t.setValue(s.cardsInSidebar).onChange((v) => ((s.cardsInSidebar = v), save())));
     new Setting(containerEl)
       .setName('Replace the file explorer')
-      .setDesc('Closes the tree-view file explorer on startup. Get it back with “Files: Show file explorer”.')
+      .setDesc('Closes the tree-view file explorer on startup. Get it back with “Files: Show file explorer”. Only while the cards are shown in the left sidebar.')
       .addToggle((t) => t.setValue(s.replaceFileExplorer).onChange((v) => ((s.replaceFileExplorer = v), save())));
     num(new Setting(containerEl).setName('Revisit school notes after (days)').setDesc('School notes you haven’t opened for this long get a Revisit badge.'), 'revisitDays', 1, 365);
 

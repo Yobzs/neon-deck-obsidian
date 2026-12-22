@@ -65,8 +65,8 @@ function plainMask(text) {
     .replace(/^---\r?\n[\s\S]*?\r?\n---/, blank)
     .replace(/```[\s\S]*?```/g, blank)
     .replace(/`[^`\n]*`/g, blank)
-    .replace(/!?\[\[[^\]]*\]\]/g, blank)
-    .replace(/!?\[[^\]]*\]\([^)]*\)/g, blank)
+    .replace(/!?\[\[[^\]\n]*\]\]/g, blank)
+    .replace(/!?\[[^\]\n]*\]\([^)\n]*\)/g, blank)
     .replace(/https?:\/\/\S+/g, blank)
     .replace(/^#{1,6}\s.*$/gm, blank);
 }

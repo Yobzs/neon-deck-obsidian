@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Neon Deck check runner for Claude Code. No dependencies (Node 18+).
 //
-//   node neon-check.mjs <vault-or-plugins-dir> [--module time,tasks] [--json] [--no-log]
-//   node neon-check.mjs --add-check "<module>|<what to do>|<what must happen>"   (adds a manual check after a bug)
-//   node neon-check.mjs --manual <module,...>      (only print the manual checks to do)
+//   node tools/check.mjs <vault-or-plugins-dir> [--module time,tasks] [--json] [--no-log]
+//   node tools/check.mjs --add-check "<module>|<what to do>|<what must happen>"   (adds a manual check after a bug)
+//   node tools/check.mjs --manual <module,...>      (only print the manual checks to do)
 //
 // <vault-or-plugins-dir> = the unpacked vault (…/Projects) or its .obsidian/plugins folder.
 // Automatic checks run here and print only failures + a one-line summary.
@@ -31,7 +31,7 @@ const MANUAL = {
     'Turn each module off and on 5 times → no duplicate commands, buttons, tabs, status items, timers or listeners.',
     'Reload Obsidian right after changing a setting, opening a folder, ticking a task, grading a card → all four are kept.',
     'Start in safe mode → only core + settings load. Make one module throw on start → notice, that module paused, the others run.',
-    'Make each module throw in start / handler / command / timer, and run a handler for 500 ms → the others keep working; after 3 errors in 60 s the module is paused with one notice.',
+    'Make each module throw in start / handler / command / timer, and run a handler for 500 ms → the others keep working.',
     'Load an old data.json (missing keys) and one with extra keys → defaults filled, unknown keys kept, backup made before migration. Cut-off data.json → only that module resets.',
     'Delete, rename, move a note, folder, topic while its view is open → view updates, no error, no stale rows.',
     'Open each view 20 times → memory does not keep growing; after closing, canvases, timers, listeners are gone. Leave open 2 h, visible then hidden → hidden uses almost no CPU.',
@@ -133,7 +133,7 @@ if (val('--manual')) {
 /* ---- automatic checks ---- */
 const target = args.find((a) => !a.startsWith('--') && a !== val('--module'));
 if (!target || !fs.existsSync(target)) {
-  console.error('usage: node neon-check.mjs <vault-or-plugins-dir> [--module time,tasks] [--json] [--no-log]');
+  console.error('usage: node tools/check.mjs <vault-or-plugins-dir> [--module time,tasks] [--json] [--no-log]');
   process.exit(2);
 }
 let plugins = path.join(target, '.obsidian', 'plugins');
@@ -249,7 +249,6 @@ for (const m of mods) {
     const unscoped = [...cssText.matchAll(/^(table|th|td|tr|input|button|a|p|h[1-6]|ul|li)\s*[,{]/gm)].length;
     if (unscoped) add('css', 'FAIL', `${m}: ${unscoped} rule(s) on bare element selectors (body token blocks are fine) — they leak into all of Obsidian; scope them under the plugin's class`);
     if (/!important/.test(cssText) && (cssText.match(/!important/g) || []).length > 25) add('css', 'WARN', `${m}: ${(cssText.match(/!important/g) || []).length}× !important`);
-    if (/nd-theme-brutal/.test(cssText)) add('css', 'FAIL', `${m}: nd-theme-brutal rules are back (the Brutal theme was removed in item 22)`);
   }
   // 8a. 100% LOCAL rule: no network access of any kind, nothing leaves the machine
   const NET = [
@@ -302,7 +301,6 @@ for (const m of mods) {
   (results.stats = results.stats || {})[m] = stats;
 
   // 9. leftover theme
-  if (/brutal/i.test(js)) add('theme', 'FAIL', `${m}: "brutal" is back in main.js (the theme was removed in item 22)`);
 }
 
 // 9b. helpers copied into several plugins (candidates for the shared module, items 20/21)

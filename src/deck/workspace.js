@@ -69,7 +69,7 @@ Object.assign(NeonDeck.prototype, {
     await leaf.setViewState({ type: VIEW_CARDS, active: true, state: { path } });
     await ws.revealLeaf(leaf);
   },
-  async openGraph(mode, scope) {
+  async openGraph(scope) {
     const leaf = await this.activate(VIEW_GRAPH, 'tab');
     const view = leaf.view;
     if (view instanceof GraphView) await view.setState({ mode: 'notes', scope: scope || view.scope }, { history: false });

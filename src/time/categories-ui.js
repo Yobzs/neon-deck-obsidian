@@ -18,16 +18,15 @@ Object.assign(NeonTime.prototype, {
   },
   /** Custom colours as --nd-cat-<id> on <body> of every window (beats the theme's token); '' = theme colour. */
   paintCats() {
-    this.catDocs = this.catDocs || new Set([document]);
+    this.catDocs = this.catDocs || new Set(); // filled by eachWindow in plugin.js
     for (const doc of this.catDocs) {
-      for (const id of this.catPainted || []) doc.body.style.removeProperty(`--nd-cat-${id}`);
+      this.unpaintCats(doc);
       for (const c of this.settings.categories || []) if (c.color) doc.body.style.setProperty(`--nd-cat-${c.id}`, c.color);
     }
     this.catPainted = (this.settings.categories || []).filter((c) => c.color).map((c) => c.id);
   },
-  unpaintCats() {
-    for (const doc of this.catDocs || []) for (const id of this.catPainted || []) doc.body.style.removeProperty(`--nd-cat-${id}`);
-    this.catPainted = [];
+  unpaintCats(doc) {
+    for (const id of this.catPainted || []) doc.body.style.removeProperty(`--nd-cat-${id}`);
   },
   /** Settings section: rename, recolour, reorder, delete, add. `redraw` re-renders the settings tab. */
   catSettings(el, redraw) {

@@ -15,8 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }} # the zip holds that release, not whatever main is now
       - run: node tools/build.mjs
       - run: cd dist && zip -r neon-deck.zip neon-deck
-      - run: gh release upload "${{ inputs.tag }}" dist/neon-deck.zip --clobber
+      - run: gh release upload "$TAG" dist/neon-deck.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}

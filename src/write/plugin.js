@@ -14,9 +14,9 @@ class NeonWrite extends Plugin {
     this.toolbar = new SelectionToolbar(this);
     this.register(() => this.toolbar.destroy());
     const later = () => window.setTimeout(() => this.toolbar.update(), 10);
-    this.registerDomEvent(document, 'mouseup', later);
-    this.registerDomEvent(document, 'keyup', (e) => (e.shiftKey || e.key === 'Shift' || (e.ctrlKey && e.key === 'a') ? later() : this.toolbar.hide()));
-    this.registerDomEvent(document, 'scroll', () => this.toolbar.hide(), true);
+    onEveryDoc(this, 'mouseup', later);
+    onEveryDoc(this, 'keyup', (e) => (e.shiftKey || e.key === 'Shift' || (e.ctrlKey && e.key === 'a') ? later() : this.toolbar.hide()));
+    onEveryDoc(this, 'scroll', () => this.toolbar.hide(), true);
     this.registerEvent(this.app.workspace.on('active-leaf-change', () => this.toolbar.hide()));
 
     this.registerEvent(this.app.workspace.on('active-leaf-change', () => this.mountNotePattern()));
@@ -77,8 +77,8 @@ class NeonWrite extends Plugin {
         e.preventDefault();
         e.stopPropagation();
       };
-      this.registerDomEvent(document, 'mousedown', pbGuard, true);
-      this.registerDomEvent(document, 'click', pbGuard, true);
+      onEveryDoc(this, 'mousedown', pbGuard, true);
+      onEveryDoc(this, 'click', pbGuard, true);
       // Live Preview draws math as widgets without post-processing; give each a lock as it appears
       if (cmView) this.registerEditorExtension(cmView.EditorView.updateListener.of((u) => u.view.contentDOM.querySelectorAll('.math-block').forEach((m) => this.addMathLock(m, null, null, u.view))));
       this.addCommand({
@@ -146,7 +146,7 @@ class NeonWrite extends Plugin {
     this.addCommand({ id: 'make-subtitle', name: 'Make sub-title (toggle)', editorCallback: (ed) => toggleSubtitle(ed) });
     this.addCommand({ id: 'insert-page-break', name: 'Insert page break (PDF)', editorCallback: (ed) => insertPageBreak(ed) });
     // --- typed under a line of text stays a divider
-    this.registerDomEvent(document, 'keyup', (e) => {
+    onEveryDoc(this, 'keyup', (e) => {
       if (e.key !== 'Enter' || !this.settings.limeDividers) return;
       const v = this.app.workspace.getActiveViewOfType(MarkdownView);
       if (v && v.getMode() === 'source' && v.editor.hasFocus()) keepDivider(v.editor);
@@ -256,9 +256,9 @@ class NeonWrite extends Plugin {
   /** A blocked edit: the locks in view give a short shake. */
   shakeLocks() {
     // the callout's lock when it's drawn; while its source is shown, the line being edited flashes instead
-    const els = [...document.querySelectorAll('.workspace-leaf.mod-active .nw-lock.is-locked')];
+    const els = [...activeDocument.querySelectorAll('.workspace-leaf.mod-active .nw-lock.is-locked')];
     // (CodeMirror redraws its own line elements, so the class goes on the scroller around them)
-    const sc = document.querySelector('.workspace-leaf.mod-active .cm-scroller');
+    const sc = activeDocument.querySelector('.workspace-leaf.mod-active .cm-scroller');
     for (const el of els.length ? els : sc ? [sc] : []) {
       el.removeClass('is-shake');
       void el.offsetWidth;
@@ -306,7 +306,12 @@ class NeonWrite extends Plugin {
     }, 1500);
   }
   /** Move one image into the Images folder (renamed with a number if the name is taken). Links follow. */
-  async moveImage(f) {
+  moveImage(f) {
+    // one at a time: two images with the same name must not pick the same free name
+    this.moving = (this.moving || Promise.resolve()).catch(() => {}).then(() => this.moveImageNow(f));
+    return this.moving;
+  }
+  async moveImageNow(f) {
     const dir = this.imageFolder();
     await ensureFolder(this.app, dir);
     let dest = normalizePath(`${dir}/${f.name}`);

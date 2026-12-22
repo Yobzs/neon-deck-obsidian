@@ -5,7 +5,8 @@ class TablePicker {
     this.editor = editor;
     this.r = 3;
     this.c = 3;
-    const el = (this.el = document.body.createDiv('nw-table-picker nd-root'));
+    this.doc = editor.cm ? editor.cm.dom.ownerDocument : document; // the note's own window (popouts)
+    const el = (this.el = this.doc.body.createDiv('nw-table-picker nd-root'));
     el.createDiv({ cls: 'nw-tp-title', text: 'Insert table' });
     const grid = el.createDiv('nw-tp-grid');
     grid.style.setProperty('--cols', String(GRID_COLS));
@@ -39,18 +40,19 @@ class TablePicker {
     this.onDown = (e) => {
       if (!el.contains(e.target)) this.close();
     };
-    document.addEventListener('keydown', this.onKey, true);
-    window.setTimeout(() => document.addEventListener('mousedown', this.onDown, true), 0);
+    this.doc.addEventListener('keydown', this.onKey, true);
+    window.setTimeout(() => this.el.isConnected && this.doc.addEventListener('mousedown', this.onDown, true), 0);
   }
   place(rect) {
     const el = this.el;
+    const win = this.doc.defaultView;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
-    let x = rect ? rect.left : (window.innerWidth - w) / 2;
-    let y = rect ? rect.bottom + 6 : (window.innerHeight - h) / 2;
-    if (rect && y + h > window.innerHeight - 8) y = rect.top - h - 6; // no room below: open above
-    el.style.left = `${clamp(x, 8, window.innerWidth - w - 8)}px`;
-    el.style.top = `${clamp(y, 8, window.innerHeight - h - 8)}px`;
+    let x = rect ? rect.left : (win.innerWidth - w) / 2;
+    let y = rect ? rect.bottom + 6 : (win.innerHeight - h) / 2;
+    if (rect && y + h > win.innerHeight - 8) y = rect.top - h - 6; // no room below: open above
+    el.style.left = `${clamp(x, 8, win.innerWidth - w - 8)}px`;
+    el.style.top = `${clamp(y, 8, win.innerHeight - h - 8)}px`;
   }
   set(r, c) {
     this.r = r;
@@ -67,8 +69,8 @@ class TablePicker {
     insertTable(editor, r, c);
   }
   close() {
-    document.removeEventListener('keydown', this.onKey, true);
-    document.removeEventListener('mousedown', this.onDown, true);
+    this.doc.removeEventListener('keydown', this.onKey, true);
+    this.doc.removeEventListener('mousedown', this.onDown, true);
     this.el.remove();
   }
 }

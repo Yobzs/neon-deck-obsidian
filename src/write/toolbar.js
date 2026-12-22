@@ -41,17 +41,20 @@ class SelectionToolbar {
   update() {
     const v = this.plugin.app.workspace.getActiveViewOfType(MarkdownView);
     const ed = v && v.getMode() === 'source' ? v.editor : null;
-    const sel = window.getSelection();
+    const doc = v ? v.contentEl.ownerDocument : document; // the note's own window (popouts)
+    const win = doc.defaultView;
+    const sel = win.getSelection();
     if (!this.plugin.settings.toolbar || !ed || !ed.somethingSelected() || !sel || !sel.rangeCount || !v.contentEl.contains(sel.anchorNode)) return this.hide();
     const r = sel.getRangeAt(0).getBoundingClientRect();
     if (!r.width && !r.height) return this.hide();
     const el = this.el;
+    if (el.ownerDocument !== doc) doc.body.appendChild(el);
     el.addClass('is-shown');
     const w = el.offsetWidth;
     const h = el.offsetHeight;
     let y = r.top - h - 8;
     if (y < 8) y = r.bottom + 8; // no room above: sit below
-    el.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, window.innerWidth - w - 8)}px`;
+    el.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, win.innerWidth - w - 8)}px`;
     el.style.top = `${y}px`;
   }
   hide() {

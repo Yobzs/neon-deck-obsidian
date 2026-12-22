@@ -24,11 +24,10 @@ const MATH_LOCKED_RE = /^\s*\$\$\s*%\s*locked\s*$/;
 /** [open, close] line indexes (0-based) of each multi-line $$ block, outside code fences. */
 function mathBlocks(lines) {
   const out = [];
-  let fence = false;
+  const code = fencedLines(lines);
   let open = -1;
   lines.forEach((t, i) => {
-    if (open < 0 && /^\s*(```|~~~)/.test(t)) fence = !fence;
-    if (fence) return;
+    if (code.has(i)) return;
     if (open < 0) {
       if (MATH_OPEN_RE.test(t)) open = i;
     } else if (/\$\$\s*$/.test(t)) {
@@ -47,20 +46,22 @@ const lockCache = new WeakMap(); // doc -> locked ranges (a doc never changes, s
 /** [from, to] of every locked callout (its header line and the > lines under it) and locked math block. */
 function lockedRanges(doc) {
   if (lockCache.has(doc)) return lockCache.get(doc);
-  // shortcut: one pass over the lines per changed doc; fine for notes, upgrade to the syntax tree if huge notes lag
   const out = [];
-  for (let i = 1; i <= doc.lines; i++) {
-    const l = doc.line(i);
-    const m = l.text.match(CALLOUT_HEAD_RE);
-    if (!m || !/(^|[\s|])locked(\s|$)/.test((m[3] || '').slice(1))) continue;
-    let end = l;
-    while (end.number < doc.lines && /^\s*>/.test(doc.line(end.number + 1).text)) end = doc.line(end.number + 1);
-    out.push([l.from, end.to]);
-    i = end.number;
+  const text = doc.toString();
+  // runs on every keystroke: a note without the word has no lock, so skip the line work
+  if (text.includes('locked')) {
+    const lines = text.split('\n');
+    const code = fencedLines(lines);
+    const add = (a, b) => out.push([doc.line(a + 1).from, doc.line(b + 1).to]);
+    for (let i = 0; i < lines.length; i++) {
+      const m = !code.has(i) && lines[i].match(CALLOUT_HEAD_RE);
+      if (!m || !/(^|[\s|])locked(\s|$)/.test((m[3] || '').slice(1))) continue;
+      const a = i;
+      while (/^\s*>/.test(lines[i + 1] || '')) i++;
+      add(a, i);
+    }
+    for (const [a, b] of mathBlocks(lines)) if (MATH_LOCKED_RE.test(lines[a])) add(a, b);
   }
-  const lines = [];
-  for (let i = 1; i <= doc.lines; i++) lines.push(doc.line(i).text);
-  for (const [a, b] of mathBlocks(lines)) if (MATH_LOCKED_RE.test(lines[a])) out.push([doc.line(a + 1).from, doc.line(b + 1).to]);
   lockCache.set(doc, out);
   return out;
 }
@@ -76,7 +77,8 @@ function cycleHeading(editor) {
 /** Turn the selected lines into a callout. */
 function makeCallout(editor, type = 'note') {
   const a = editor.getCursor('from').line;
-  const b = editor.getCursor('to').line;
+  const to = editor.getCursor('to');
+  const b = to.line > a && to.ch === 0 ? to.line - 1 : to.line; // a selection ending at the start of a line doesn't take that line
   const lines = [];
   for (let i = a; i <= b; i++) lines.push(`> ${editor.getLine(i)}`);
   const text = `> [!${type}]\n${lines.join('\n')}`;

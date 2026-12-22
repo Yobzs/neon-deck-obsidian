@@ -112,7 +112,7 @@ class GraphView extends ItemView {
     this.register(() => {
       // closed for good: no timer or ripple may start drawing again
       this.closed = true;
-      cancelAnimationFrame(this.raf);
+      (this.rafWin || window).cancelAnimationFrame(this.raf);
     });
     const soon = debounce(() => this.rebuild(), 1500, true);
     this.registerEvent(
@@ -274,7 +274,7 @@ class GraphView extends ItemView {
     const h = this.stage.clientHeight;
     if (!w || !h) return this.canvas.removeClass('is-drawn'); // hidden tab: fade in again when shown
     const first = !this.cw;
-    this.dpr = window.devicePixelRatio || 1;
+    this.dpr = (this.contentEl.win || window).devicePixelRatio || 1;
     this.cw = w;
     this.ch = h;
     this.canvas.width = Math.round(w * this.dpr);

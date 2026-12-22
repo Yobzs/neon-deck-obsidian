@@ -7,6 +7,8 @@ Object.assign(GraphView.prototype, {
     // canvas can't read var() or every CSS colour form: resolve once to rgb and build alpha variants
     const rgb = (str) => parseColor(str).map((x) => Math.round(x * 255)).join(',');
     const palRgb = pal.map(rgb);
+    const hot = v('--nd-accent', '#e5506a');
+    const hotRgb = rgb(hot); // once: hotA runs for every node in every frame
     return (this._col = {
       pal,
       a: (i, alpha) => `rgba(${palRgb[i % palRgb.length]},${alpha})`,
@@ -14,8 +16,8 @@ Object.assign(GraphView.prototype, {
       bg: v('--nd-bg', v('--background-primary', '#121418')),
       surface: v('--nd-surface', v('--background-secondary', '#191c21')),
       muted: v('--nd-muted', v('--text-faint', '#8f95a0')),
-      hot: v('--nd-accent', '#e5506a'),
-      hotA: (alpha) => `rgba(${rgb(v('--nd-accent', '#e5506a'))},${alpha})`,
+      hot,
+      hotA: (alpha) => `rgba(${hotRgb},${alpha})`,
       font: v('--nd-font-ui', '"Space Grotesk", sans-serif').replace(/var\([^)]*\),?\s*/g, ''),
       dark: !document.body.hasClass('theme-light'),
     });
@@ -123,8 +125,11 @@ Object.assign(GraphView.prototype, {
   },
 
   kick() {
-    if (this.raf || this.closed) return;
-    const loop = (now) => {
+    const win = this.contentEl.win || window; // a popout draws in its own window's frames
+    if (this.closed || (this.raf && this.rafWin === win)) return;
+    this.rafWin = win;
+    const loop = () => {
+      const now = performance.now();
       this.raf = 0;
       let busy = false;
       if (this.sim && this.sim.alpha > 0.004) {
@@ -150,9 +155,9 @@ Object.assign(GraphView.prototype, {
         this.dirty = !!this.fadeBusy; // keep drawing until the dimming has faded in or out
         busy = busy || this.fadeBusy;
       }
-      if (busy || this.drag) this.raf = requestAnimationFrame(loop);
+      if (busy || this.drag) this.raf = win.requestAnimationFrame(loop);
     };
-    this.raf = requestAnimationFrame(loop);
+    this.raf = win.requestAnimationFrame(loop);
   },
   requestDraw() {
     this.dirty = true;

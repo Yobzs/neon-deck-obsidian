@@ -17,8 +17,11 @@ class NeonTime extends Plugin {
     // 2.5.0: the category list lives here; a copy, so saved data never shares the built-in array
     if (!Array.isArray(this.settings.categories)) this.settings.categories = CAT_BUILTIN.map((c) => ({ id: c.id, label: c.label, color: '' }));
     this.applyCats(false);
-    this.registerEvent(this.app.workspace.on('window-open', (w) => (this.catDocs.add(w.doc), this.paintCats())));
-    this.registerEvent(this.app.workspace.on('window-close', (w) => this.catDocs.delete(w.doc)));
+    eachWindow(this, (_win, doc) => {
+      this.catDocs.add(doc);
+      this.paintCats();
+      return () => (this.unpaintCats(doc), this.catDocs.delete(doc));
+    });
     // old saved entries: ops -> operations
     for (const d of Object.values(this.days || {})) for (const e of d.entries || []) e.cat = normCat(e.cat);
 
@@ -41,13 +44,8 @@ class NeonTime extends Plugin {
     // activity in the focused note keeps the session alive
     // every window counts: the main one and notes moved to a new window (popouts)
     const touch = (e) => this.touch(e);
-    // own listeners per window, dropped on window-close so closed popouts aren't kept in memory
-    const watched = new Map();
-    const watch = (win) => {
-      if (!win || watched.has(win)) return;
+    eachWindow(this, (win, doc) => {
       const ac = new AbortController();
-      watched.set(win, ac);
-      const doc = win.document;
       const on = (t, type, fn, opts) => t.addEventListener(type, fn, { capture: true, ...opts, signal: ac.signal });
       on(doc, 'keydown', touch);
       on(doc, 'mousedown', touch);
@@ -57,12 +55,8 @@ class NeonTime extends Plugin {
       // cutoff, else the session ends at the last activity (checked on return and every 15 s)
       on(win, 'focus', () => this.tick(), { capture: false });
       on(doc, 'visibilitychange', () => !doc.hidden && this.tick(), { capture: false });
-    };
-    watch(window);
-    this.register(() => watched.forEach((ac) => ac.abort()));
-    this.registerEvent(this.app.workspace.on('window-open', (_w, win) => watch(win)));
-    this.registerEvent(this.app.workspace.on('window-close', (_w, win) => (watched.get(win)?.abort(), watched.delete(win))));
-    this.app.workspace.onLayoutReady(() => this.app.workspace.iterateAllLeaves((l) => watch(l.view.containerEl.win)));
+      return () => ac.abort();
+    });
     // switching tabs ends the session, unless it's still the same note
     this.registerEvent(
       this.app.workspace.on('active-leaf-change', () => {
@@ -128,7 +122,6 @@ class NeonTime extends Plugin {
   onunload() {
     this.closeSession();
     // back to the four built-ins for every other module
-    this.unpaintCats();
     setCats(null);
     this.app.workspace.trigger('neon:categories-changed');
     // keep short bits of work that haven't reached a minute yet

@@ -1,7 +1,7 @@
 Object.assign(NeonResearch.prototype, {
   /* ---- link suggestions ---- */
   async linkHits(file) {
-    const text = await this.app.vault.cachedRead(file);
+    const text = (await this.app.vault.cachedRead(file)).replace(/\r\n/g, '\n'); // positions as writeNote sees them
     const mask = plainMask(text);
     const linked = this.app.metadataCache.resolvedLinks[file.path] || {};
     const r = this.rootOf(file);
@@ -26,7 +26,7 @@ Object.assign(NeonResearch.prototype, {
     const el = this.linkEl;
     if (!el) return;
     const f = this.app.workspace.getActiveFile();
-    if (!this.settings.linkSuggest || !f || !this.inRoot(f)) return el.hide();
+    if (!this.settings.linkSuggest || !f || f.extension !== 'md' || !this.inRoot(f)) return el.hide();
     const hits = await this.linkHits(f);
     if (this.app.workspace.getActiveFile() !== f) return;
     el.empty();
@@ -39,19 +39,22 @@ Object.assign(NeonResearch.prototype, {
   async showLinkSuggestions(fromUser) {
     const f = this.app.workspace.getActiveFile();
     if (!f) return;
-    const hits = this.inRoot(f) ? await this.linkHits(f) : [];
+    const hits = f.extension === 'md' && this.inRoot(f) ? await this.linkHits(f) : [];
     if (!hits.length) return fromUser && new Notice('No unlinked mentions of research notes here.');
     new LinkSuggestModal(this, f, hits).open();
   },
-  async linkMention(file, target) {
+  /** Link the mention a hit shows: the one at its place, or the nearest one when the text has moved since. */
+  async linkMention(file, { target, at: was }) {
     await writeNote(this.app, file, (text) => {
       const mask = plainMask(text);
-      const re = new RegExp(`(^|[^\\p{L}\\p{N}])(${escRe(target.basename)})(?=$|[^\\p{L}\\p{N}])`, 'iu');
-      const m = re.exec(mask);
-      if (!m) return text;
-      const at = m.index + m[1].length;
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}])(${escRe(target.basename)})(?=$|[^\\p{L}\\p{N}])`, 'giu');
+      const spots = [...mask.matchAll(re)].map((m) => m.index + m[1].length);
+      if (!spots.length) return text;
+      const at = spots.reduce((a, b) => (Math.abs(b - was) < Math.abs(a - was) ? b : a));
       const as = text.slice(at, at + target.basename.length);
-      const link = as === target.basename ? `[[${target.basename}]]` : `[[${target.basename}|${as}]]`;
+      // Obsidian's own link: follows the user's link format and tells notes with the same name apart
+      let link = this.app.fileManager.generateMarkdownLink(target, file.path, '', as === target.basename ? '' : as);
+      if (text.slice(text.lastIndexOf('\n', at - 1) + 1, at).trim().startsWith('|')) link = link.replace('|', '\\|'); // in a table row
       return text.slice(0, at) + link + text.slice(at + as.length);
     });
     window.setTimeout(() => this.updateLinkHint(), 600);

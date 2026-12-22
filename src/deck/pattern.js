@@ -121,14 +121,38 @@ class PatternLayer {
     host.addEventListener('mousemove', this.onMove, { passive: true });
     host.addEventListener('mouseleave', this.onLeave);
     this.onWake = () => this.kick();
-    window.addEventListener('focus', this.onWake);
-    window.addEventListener('blur', this.onWake);
-    document.addEventListener('visibilitychange', this.onWake);
+    this.listen();
+    if (host.onWindowMigrated)
+      this.offMigrate = host.onWindowMigrated(() => {
+        this.listen();
+        this.dirty = true;
+        this.kick();
+      });
     this.unsub = plugin.onLook(() => {
       this.dirty = true;
       this.kick();
     });
     this.kick();
+  }
+  /** The window this view is in now (a popout has its own frames, focus and pixel ratio). */
+  get win() {
+    return this.host.ownerDocument.defaultView || window;
+  }
+  /** Follow the focus of the view's window; again after it moved to another one. */
+  listen() {
+    if (this.unlisten) this.unlisten();
+    const win = this.win;
+    const doc = win.document;
+    win.addEventListener('focus', this.onWake);
+    win.addEventListener('blur', this.onWake);
+    doc.addEventListener('visibilitychange', this.onWake);
+    this.unlisten = () => {
+      win.removeEventListener('focus', this.onWake);
+      win.removeEventListener('blur', this.onWake);
+      doc.removeEventListener('visibilitychange', this.onWake);
+      if (this.raf) win.cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    };
   }
   /** Shared state: the full-screen triangle and blending. Programs come later, one per pattern (program()). */
   setup() {
@@ -202,15 +226,15 @@ class PatternLayer {
     return (
       (this.lookFn ? this.lookFn().motion : s.patternMotion) &&
       !prefersReducedMotion() &&
-      document.visibilityState === 'visible' &&
-      document.hasFocus() &&
+      this.win.document.visibilityState === 'visible' &&
+      this.win.document.hasFocus() &&
       this.host.isConnected &&
       this.host.offsetParent !== null
     );
   }
   kick() {
     if (!this.canvas || this.raf) return;
-    this.raf = window.requestAnimationFrame((now) => this.frame(now));
+    this.raf = this.win.requestAnimationFrame(() => this.frame(performance.now())); // one timebase: popouts have their own rAF clock
   }
   frame(now) {
     this.raf = 0;
@@ -240,7 +264,7 @@ class PatternLayer {
     }
     if (!lk.on) return;
     const gl = this.gl;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(this.win.devicePixelRatio || 1, 1.5);
     const W = this.host.clientWidth;
     const H = this.host.clientHeight;
     if (!W || !H) return;
@@ -296,8 +320,8 @@ class PatternLayer {
     if (!this.drawn) this.canvas.addClass('is-drawn'), (this.drawn = true); // shown only once it has a frame: no blank flash
   }
   destroy() {
-    if (this.raf) window.cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    if (this.unlisten) this.unlisten(); // stops the frame loop too
+    if (this.offMigrate) this.offMigrate();
     window.clearTimeout(this.timer);
     this.timer = 0;
     if (this.ro) this.ro.disconnect();
@@ -309,9 +333,6 @@ class PatternLayer {
     if (this.mo) this.mo.disconnect();
     if (this.onMove) this.host.removeEventListener('mousemove', this.onMove);
     if (this.onLeave) this.host.removeEventListener('mouseleave', this.onLeave);
-    window.removeEventListener('focus', this.onWake);
-    window.removeEventListener('blur', this.onWake);
-    document.removeEventListener('visibilitychange', this.onWake);
     if (this.unsub) this.unsub();
     if (this.canvas) this.canvas.remove();
     if (this.gl && this.canvas && !this.gl.isContextLost() && PAT_POOL.length < PAT_POOL_MAX) PAT_POOL.push({ canvas: this.canvas, gl: this.gl, buf: this.buf, progs: this.progs });
@@ -324,8 +345,9 @@ class PatternLayer {
   }
 }
 /** CSS colour -> [r,g,b] in 0..1 */
+let colorCtx = null; // one canvas for every colour, not one per call
 function parseColor(str) {
-  const c = document.createElement('canvas').getContext('2d');
+  const c = (colorCtx = colorCtx || document.createElement('canvas').getContext('2d'));
   c.fillStyle = '#000';
   c.fillStyle = str;
   const v = c.fillStyle;

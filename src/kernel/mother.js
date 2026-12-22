@@ -5,7 +5,7 @@
  * in by the build (tools/build.mjs). */
 // a copy of each module's data.json outside the plugin folder: replacing that folder on update deletes data.json (issue 73)
 const KEEP_DIR = 'neon-deck-data';
-const KERNEL_FILE = 'modules.json'; // { off: { 'neon-time': true }, starting: bool, safe: bool }
+const KERNEL_FILE = 'modules.json'; // { off: { 'neon-time': true }, starts: unfinished starts in a row, safe: bool }
 
 /** Whole, readable JSON object? (a data file cut off halfway is not) */
 function isJson(text) {
@@ -21,9 +21,11 @@ class NeonMother extends Plugin {
   async onload() {
     this.modules = new Map(); // id -> running child plugin
     this.failed = new Map(); // id -> error message
-    this.state = Object.assign({ off: {}, starting: false, safe: false }, await this.readState());
-    const crashed = this.state.starting; // the last start never finished
-    this.state.starting = true;
+    this.state = Object.assign({ off: {}, starts: 0, safe: false }, await this.readState());
+    // one unfinished start also happens when the computer shuts down or Obsidian is closed by force: only two in a row are a crash
+    const crashed = this.state.starts >= 2;
+    this.state.starts = crashed ? 0 : (this.state.starts || 0) + 1;
+    delete this.state.starting; // up to 2.5.2
     if (crashed) this.state.safe = true; // stays on until turned off in settings
     // coming from 1.x (old plugin data present): keep the hotkeys 1.x set by default, once
     this.upgrading = !this.state.keysKept && (await Promise.all(NEON_MODULES.map((m) => this.app.vault.adapter.exists(`${this.app.vault.configDir}/plugins/${m.id}/data.json`)))).some(Boolean);
@@ -32,7 +34,7 @@ class NeonMother extends Plugin {
     this.addSettingTab(new NeonModulesTab(this.app, this));
     this.addCommand({ id: 'safe-mode', name: 'Restart in safe mode (modules off)', callback: () => this.setSafe(true) });
     if (crashed || this.state.safe) {
-      new Notice(crashed ? 'Neon Deck did not finish starting last time: safe mode, modules are off. Turn safe mode off in Settings → Neon Deck modules.' : 'Neon Deck safe mode: modules are off.', 0);
+      new Notice(crashed ? 'Neon Deck did not finish starting twice in a row: safe mode, modules are off. Turn safe mode off in Settings → Neon Deck modules.' : 'Neon Deck safe mode: modules are off.', 0);
     } else for (const m of NEON_MODULES) await this.start(m);
     // modules finish starting asynchronously: only call the start done once the workspace is ready
     this.app.workspace.onLayoutReady(() => (this.doneTimer = window.setTimeout(() => this.startDone(), 3000)));
@@ -43,8 +45,8 @@ class NeonMother extends Plugin {
     this.startDone();
   }
   startDone() {
-    if (!this.state.starting) return;
-    this.state.starting = false;
+    if (!this.state.starts) return;
+    this.state.starts = 0;
     return this.writeState();
   }
   /** Core API for the modules (same object Neon Deck 1.x exposed). */
@@ -66,7 +68,7 @@ class NeonMother extends Plugin {
     const dir = m.id === 'neon-deck' ? this.manifest.dir : `${this.manifest.dir}/${m.id.replace('neon-', '')}`;
     try {
       await this.adoptData(m.id, dir);
-      const child = new m.cls(this.app, { ...this.manifest, id: m.id, name: m.name, dir, fontsInCss: true });
+      const child = new m.cls(this.app, { ...this.manifest, id: m.id, name: m.name, dir });
       const save = child.saveData;
       child.saveData = async (data) => {
         await save.call(child, data);
@@ -91,6 +93,15 @@ class NeonMother extends Plugin {
           this.failed.set(m.id, String((e && e.message) || e));
           new Notice(`Neon Deck: ${m.name} failed to start and was stopped. Details in the console.`);
           window.setTimeout(() => this.stop(m.id), 0);
+        }
+      };
+      // and a failing stop must not keep the other modules (and their views and commands) from stopping
+      const unload = child.onunload;
+      child.onunload = () => {
+        try {
+          unload.call(child);
+        } catch (e) {
+          console.error(`Neon Deck: ${m.name} did not stop cleanly`, e);
         }
       };
       this.modules.set(m.id, child);
@@ -175,7 +186,11 @@ class NeonMother extends Plugin {
     }
   }
   async writeState() {
-    await this.app.vault.adapter.write(`${this.manifest.dir}/${KERNEL_FILE}`, JSON.stringify(this.state, null, 2));
+    try {
+      await this.app.vault.adapter.write(`${this.manifest.dir}/${KERNEL_FILE}`, JSON.stringify(this.state, null, 2));
+    } catch (e) {
+      console.error('Neon Deck: could not save which modules are on', e); // a read-only folder must not stop the start
+    }
   }
 }
 
@@ -209,7 +224,7 @@ class NeonModulesTab extends PluginSettingTab {
     }
     new Setting(el)
       .setName('Safe mode')
-      .setDesc('Start with every module off. Turns on by itself if Neon Deck crashed while starting.')
+      .setDesc('Start with every module off. Turns on by itself when Neon Deck did not finish starting twice in a row.')
       .addToggle((t) => t.setValue(p.state.safe).onChange((v) => p.setSafe(v)));
     madeWith(el, 'Neon Deck');
   }

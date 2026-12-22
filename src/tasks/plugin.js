@@ -5,7 +5,7 @@ class NeonTasks extends Plugin {
     const s = this.settings;
     if (!Array.isArray(s.globalTasks)) s.globalTasks = [];
     // 2.3.0 Progress items become goals once (issues 85, 89); the Tasks widget has one pane again
-    if (raw && Array.isArray(raw.progress) && !Array.isArray(raw.goals)) s.goals = raw.progress.map((p) => fromProgress(p, dayKey(), Date.now()));
+    if (raw && Array.isArray(raw.progress) && !Array.isArray(raw.goals)) s.goals = raw.progress.map((p, i) => fromProgress(p, dayKey(), Date.now() + i));
     if (!Array.isArray(s.goals)) s.goals = [];
     const taken = new Set(s.goals.map((g) => g.slug).filter(Boolean));
     for (const g of s.goals) migrateGoal(g, taken); // 2.5.0: subgoals, checklist, log kinds, tag slug

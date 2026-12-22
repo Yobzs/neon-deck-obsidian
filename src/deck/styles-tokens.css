@@ -208,7 +208,7 @@ body.nd-theme-blackice.theme-light {
 body.nd-themed {
   --nd-c1: var(--nd-go); --nd-c2: var(--nd-accent); --nd-c3: var(--nd-info); --nd-c4: var(--nd-warn); --nd-c5: var(--nd-text);
   --nd-c6: var(--nd-cat-school); --nd-c7: var(--nd-cat-admin); --nd-c8: var(--nd-cat-projects); --nd-c9: var(--nd-cat-operations); --nd-c10: var(--nd-muted);
-  --nd-pink: var(--nd-accent); --nd-ink: var(--nd-bg); --nd-sel: color-mix(in srgb, var(--nd-go) 26%, transparent);
+  --nd-sel: color-mix(in srgb, var(--nd-go) 26%, transparent);
 }
 
 /* 2.5.0 themes: one main colour + one neon accent each. In light mode the neon is for fills only (bars, chips,
