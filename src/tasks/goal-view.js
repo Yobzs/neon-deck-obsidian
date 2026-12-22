@@ -125,7 +125,8 @@ class GoalView extends ItemView {
     this.ui = null;
     const inner = this.scroller.createDiv('ng-inner');
     this.gone = emptyState(inner, 'This goal was deleted.');
-    if (this.plugin.goalUndoRemove) button(this.gone, { icon: 'undo-2', text: 'Undo', cls: 'mod-cta', onClick: () => this.plugin.goalUndoRemove && this.plugin.goalUndoRemove() });
+    const undo = this.plugin.goalUndos && this.plugin.goalUndos.get(this.goalId);
+    if (undo) button(this.gone, { icon: 'undo-2', text: 'Undo', cls: 'mod-cta', onClick: undo });
   }
   build() {
     const p = this.plugin;

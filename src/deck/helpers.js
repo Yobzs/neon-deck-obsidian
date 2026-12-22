@@ -107,14 +107,15 @@ const ACTIVITY_STATS = [
       let closed = 0;
       let span = 0;
       for (const f of p.app.vault.getMarkdownFiles()) {
-        const fm = (p.app.metadataCache.getFileCache(f) || {}).frontmatter;
-        if (!fm || fm.type !== 'ticket') continue;
-        const c = fm.created ? moment(String(fm.created)) : null;
-        const done = fm.completed ? moment(String(fm.completed)) : null;
-        if (c && c.isValid() && c.isSame(month, 'month')) opened++;
-        if (done && done.isValid() && done.isSame(month, 'month')) {
+        const cache = p.app.metadataCache.getFileCache(f);
+        const fm = cache && cache.frontmatter;
+        if (!fm || !(fm.created || fm.completed) || !isTicketCache(cache) || p.isExcluded(f)) continue;
+        const c = parseDay(fm.created);
+        const done = parseDay(fm.completed);
+        if (c && c.isSame(month, 'month')) opened++;
+        if (done && done.isSame(month, 'month')) {
           closed++;
-          if (c && c.isValid()) span += Math.max(0, done.diff(c, 'days'));
+          if (c) span += Math.max(0, done.diff(c, 'days'));
         }
       }
       return opened || closed ? { v: `${closed} / ${opened}`, sub: closed ? `avg ${Math.round((span / closed) * 10) / 10} d to close` : '' } : null;

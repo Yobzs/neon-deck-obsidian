@@ -36,17 +36,21 @@ Object.assign(NeonDeck.prototype, {
     const line = this.weekLine(m, end);
 
     let tpl = '';
-    const tf = this.app.metadataCache.getFirstLinkpathDest('Templates/Weekly Review', '');
+    // the folder set in Obsidian's Templates plugin, else any Templates/Weekly Review
+    const tp = this.app.internalPlugins && this.app.internalPlugins.getPluginById && this.app.internalPlugins.getPluginById('templates');
+    const dir = tp && tp.instance && tp.instance.options && tp.instance.options.folder;
+    const own = dir && this.app.vault.getAbstractFileByPath(normalizePath(`${dir}/Weekly Review.md`));
+    const tf = own instanceof TFile ? own : this.app.metadataCache.getFirstLinkpathDest('Templates/Weekly Review', '');
     if (tf) tpl = await this.app.vault.read(tf);
     if (!tpl) tpl = '# Week {{date:GGGG-[W]WW}}\n\n> {{weekLine}}\n\n## Notes\n{{weekNotes}}\n';
     else if (!/{{\s*weekLine\s*}}/.test(tpl)) tpl = tpl.replace(/^(#[^\n]*\n)?/, (h) => `${h || ''}\n> {{weekLine}}\n\n`);
     const content = applyTemplate(tpl, m, path.split('/').pop().replace(/\.md$/, ''))
-      .replace(/{{\s*weekLine\s*}}/g, line)
+      .replace(/{{\s*weekLine\s*}}/g, () => line)
       .replace(/{{\s*weekFocus\s*}}/g, '') // old templates: the focus timer is gone
-      .replace(/{{\s*weekNotes\s*}}/g, notesMd)
+      .replace(/{{\s*weekNotes\s*}}/g, () => notesMd)
       .replace(/{{\s*weekEnd(?::([^}]+))?\s*}}/g, (_, f) => end.clone().subtract(1, 'day').format(f ? f.trim() : 'YYYY-MM-DD'));
     await ensureFolder(this.app, folder);
-    const f = await this.app.vault.create(path, content);
+    const f = await createOrGet(this.app, path, content);
     openFile(this.app, f);
   },
 

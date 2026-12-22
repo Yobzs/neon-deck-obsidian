@@ -20,12 +20,23 @@ Object.assign(NeonDeck.prototype, {
     const move = (p) => (p === oldPath || p.startsWith(oldPath + '/') ? ((hit = true), newPath + p.slice(oldPath.length)) : p);
     this.settings.pinnedFolders = this.settings.pinnedFolders.map(move);
     this.settings.pinOrder = this.settings.pinOrder.map(move);
+    this.settings.sideOpen = this.settings.sideOpen.map(move);
     const cols = this.settings.folderColors;
     for (const k of Object.keys(cols)) {
       const nk = move(k);
       if (nk !== k) ((cols[nk] = cols[k]), delete cols[k]);
     }
     if (!hit) return;
+    await this.saveSettings();
+    this.app.workspace.trigger('neon-deck:pins-changed');
+  },
+  /** A folder was deleted: a new one with the same name must not get its pins, colours or open state. */
+  async dropFolder(path) {
+    const s = this.settings;
+    const gone = (p) => p === path || p.startsWith(path + '/');
+    if (![...s.pinnedFolders, ...s.pinOrder, ...s.sideOpen, ...Object.keys(s.folderColors)].some(gone)) return;
+    for (const k of ['pinnedFolders', 'pinOrder', 'sideOpen']) s[k] = s[k].filter((p) => !gone(p));
+    for (const k of Object.keys(s.folderColors)) if (gone(k)) delete s.folderColors[k];
     await this.saveSettings();
     this.app.workspace.trigger('neon-deck:pins-changed');
   },
@@ -184,7 +195,7 @@ Object.assign(NeonDeck.prototype, {
   async importFiles(dt, dest) {
     const where = dest === '/' ? 'vault root' : dest;
     // read entries now: the drop's data is gone after the first await
-    const entries = Array.from(dt.items || []).map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry());
+    const entries = Array.from(dt.items || []).filter((it) => it.kind === 'file').map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry());
     const files = Array.from(dt.files);
     let n = 0;
     const free = async (dir, name) => {
@@ -263,7 +274,7 @@ Object.assign(NeonDeck.prototype, {
     }).open();
   },
   async openToday() {
-    openFile(this.app, await ensureToday(this.app));
+    await runSafe(async () => openFile(this.app, await ensureToday(this.app)), 'Could not open today’s note');
   },
 
   /* vault data ------------------------------------------------------------- */

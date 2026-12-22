@@ -103,7 +103,6 @@ Object.assign(CardsView.prototype, {
       if (tree) row.setAttr('aria-expanded', String(open));
       row.addEventListener('click', async () => {
         if (!tree) return this.navigate(d.path, 1);
-        // shortcut: open folders are kept by path and not renamed with the folder; a moved folder just shows closed
         s.sideOpen = open ? s.sideOpen.filter((p) => p !== d.path) : [...s.sideOpen, d.path];
         await this.plugin.saveSettings();
         this.renderSidebar(this.folder());
@@ -191,7 +190,7 @@ Object.assign(CardsView.prototype, {
     if (dest == null) return null;
     // a card or row of ours, else something from Obsidian's file list: its obsidian:// URLs are only readable on drop
     const types = Array.from((e.dataTransfer && e.dataTransfer.types) || []);
-    const own = this.plugin.dragging ? [this.plugin.dragging] : e.type === 'drop' ? this.plugin.droppedItems(e.dataTransfer) : [];
+    const own = types.includes('Files') ? [] : this.plugin.dragging ? [this.plugin.dragging] : e.type === 'drop' ? this.plugin.droppedItems(e.dataTransfer) : [];
     const items = own.filter((f) => (f instanceof TFile || f instanceof TFolder) && this.canMove(f, dest));
     if (items.length) return { move: items };
     if (own.length) return null; // vault items that are already there

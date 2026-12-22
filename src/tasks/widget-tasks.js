@@ -19,21 +19,30 @@ Object.assign(NeonTasks.prototype, {
       a.addEventListener('mouseover', (e) => this.app.workspace.trigger('hover-link', { event: e, source: 'preview', hoverParent: this.hoverHost || (this.hoverHost = { hoverPopover: null }), targetEl: a, linktext: p.link, sourcePath: from }));
     }
   },
-  /* tasks widget --------------------------------------------------------- */
-  mountTasks(card) {
-    const body = card.body;
-    const list = body.createDiv('nt-list');
-    const add = body.createDiv('nt-add');
-    const input = add.createEl('input', { cls: 'nd-input', attr: { type: 'text', placeholder: 'Add a task… (Enter → Quick tasks)' } });
+  /** Enter in an add box (widget, Today tab) saves a quick task; when that fails the text is back in the box. */
+  bindQuickAdd(add, input) {
     input.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.isComposing) return;
       if (!input.value.trim()) return shake(add);
       const v = input.value;
       input.value = '';
       replay(add, 'is-sent');
-      this.addQuickTask(v);
+      const send = () =>
+        this.addQuickTask(v).catch((err) => {
+          if (!input.value) input.value = v;
+          throw err;
+        });
+      runSafe(send, 'Could not add the task');
     });
-    button(card.actions, { icon: 'calendar-days', cls: 'nd-icon-btn', title: 'Open today’s note', onClick: async () => openFile(this.app, await ensureToday(this.app)) });
+  },
+  /* tasks widget --------------------------------------------------------- */
+  mountTasks(card) {
+    const body = card.body;
+    const list = body.createDiv('nt-list');
+    const add = body.createDiv('nt-add');
+    const input = add.createEl('input', { cls: 'nd-input', attr: { type: 'text', placeholder: 'Add a task… (Enter → Quick tasks)' } });
+    this.bindQuickAdd(add, input);
+    button(card.actions, { icon: 'calendar-days', cls: 'nd-icon-btn', title: 'Open today’s note', onClick: () => runSafe(async () => openFile(this.app, await ensureToday(this.app)), 'Could not open today’s note') });
     // the header (not its buttons) opens the Today tab
     card.head.addClass('nt-head-link');
     tip(card.head.querySelector('.nd-card-titles') || card.head, 'Open Today');
@@ -97,6 +106,12 @@ Object.assign(NeonTasks.prototype, {
           }
           i++;
           want.push(row);
+        }
+        if (group.length > 40) {
+          const more = old.get(`m:${g}`) || list.createDiv({ cls: 'nt-empty-hint' });
+          more.dataset.key = `m:${g}`;
+          more.setText(`+${group.length - 40} more in their notes`);
+          want.push(more);
         }
       }
       patchList(list, want);

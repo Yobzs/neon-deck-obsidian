@@ -30,7 +30,7 @@ class NeonTasks extends Plugin {
       checkCallback: (checking) => {
         const f = this.app.workspace.getActiveFile();
         if (!f || f.extension !== 'md') return false;
-        if (!checking) this.fixProps(f).then((ch) => new Notice(ch ? '✦ Properties fixed' : 'Properties already tidy'));
+        if (!checking) this.fixOne(f);
         return true;
       },
     });
@@ -40,7 +40,7 @@ class NeonTasks extends Plugin {
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {
         if (file instanceof TFolder) menu.addItem((i) => i.setTitle('Fix properties in folder').setIcon('wand-2').onClick(() => this.fixFolder(file)));
-        else if (file instanceof TFile && file.extension === 'md') menu.addItem((i) => i.setTitle('Fix properties').setIcon('wand-2').onClick(() => this.fixProps(file).then((ch) => new Notice(ch ? '✦ Properties fixed' : 'Properties already tidy'))));
+        else if (file instanceof TFile && file.extension === 'md') menu.addItem((i) => i.setTitle('Fix properties').setIcon('wand-2').onClick(() => this.fixOne(file)));
       }),
     );
     this.addSettingTab(new NeonTasksSettingTab(this.app, this));
@@ -72,12 +72,13 @@ class NeonTasks extends Plugin {
       this.updateBar();
       this.maybeRestore();
       // after Obsidian has read every note's properties
-      window.setTimeout(() => this.migrateCategories(), 5000);
+      this.migrateTimer = window.setTimeout(() => this.migrateCategories(), 5000);
       this.dailyBackup();
       this.registerInterval(window.setInterval(() => this.dailyBackup(), 60 * 60 * 1000));
     });
   }
   onunload() {
+    window.clearTimeout(this.migrateTimer); // never change notes after the module was turned off
     this.writeBackup();
     const api = deckApi(this.app);
     if (api) {
@@ -94,7 +95,7 @@ class NeonTasks extends Plugin {
       api.unprovide('doneTasks');
       api.unregisterExcluded('tasks');
     }
-    document.querySelectorAll('.nt-nocat-bar').forEach((el) => el.remove());
+    if (this.noCatBar) this.noCatBar.remove();
     this.app.workspace.trigger('neon:goals-changed'); // Totals hides its goals block
   }
   async saveSettings() {

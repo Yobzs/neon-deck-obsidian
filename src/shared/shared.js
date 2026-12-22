@@ -217,7 +217,7 @@ function applyTemplate(text, m, title) {
   return text
     .replace(/{{\s*date(?::([^}]+))?\s*}}/g, (_, f) => m.format(f ? f.trim() : 'YYYY-MM-DD'))
     .replace(/{{\s*time(?::([^}]+))?\s*}}/g, (_, f) => moment().format(f ? f.trim() : 'HH:mm'))
-    .replace(/{{\s*title\s*}}/g, title);
+    .replace(/{{\s*title\s*}}/g, () => title);
 }
 function parseDay(v) {
   if (v == null || v === '') return null;
@@ -228,12 +228,14 @@ function parseDay(v) {
 /** A backup write that would replace the saved global tasks with nothing, right after the plugin data was lost. */
 const backupWouldWipe = (fresh, items) => !!fresh && !(items && items.length);
 const isTrue = (v) => v === true || v === 1 || /^(true|yes)$/i.test(v);
-function fmTags(fm) {
+/** Tags of a note's properties as written, without the #. */
+function fmTagsRaw(fm) {
   if (!fm) return [];
   const raw = fm.tags != null ? fm.tags : fm.tag;
   const arr = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[,\s]+/) : [];
-  return arr.filter(Boolean).map((t) => String(t).replace(/^#/, '').toLowerCase());
+  return arr.filter(Boolean).map((t) => String(t).replace(/^#/, ''));
 }
+const fmTags = (fm) => fmTagsRaw(fm).map((t) => t.toLowerCase());
 function isTicketCache(cache) {
   if (!cache) return false;
   const fm = cache.frontmatter;

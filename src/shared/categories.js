@@ -80,7 +80,7 @@ function noteCategory(cache) {
   const tags = cache ? (getAllTags(cache) || []).map((t) => normCat(t.slice(1).toLowerCase())) : [];
   if (isTrue(fm.untracked) || isTrue(fm.Untracked) || tags.includes('untracked')) return 'untracked';
   for (const c of CATS) if (isTrue(fm[c])) return c;
-  for (const [old, c] of Object.entries(CAT_ALIAS)) if (isTrue(fm[old])) return c;
+  for (const [old, c] of Object.entries(CAT_ALIAS)) if (isTrue(fm[old]) && CATS.includes(c)) return c;
   if (typeof fm.category === 'string') {
     const c = normCat(fm.category.toLowerCase());
     if (CATS.includes(c)) return c;

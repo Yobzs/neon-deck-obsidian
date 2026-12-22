@@ -11,15 +11,18 @@ Object.assign(NeonTickets.prototype, {
     const out = [];
     const today = moment().startOf('day');
     const deck = neonPlugin(this.app, 'neon-deck');
-    for (const f of this.app.vault.getMarkdownFiles()) {
-      const cache = this.app.metadataCache.getFileCache(f);
+    // one scan of the vault, then the events in plugin.js keep the paths current: an edit only re-reads the tickets
+    if (!this.ticketPaths) this.ticketPaths = new Set(this.app.vault.getMarkdownFiles().filter((f) => isTicketCache(this.app.metadataCache.getFileCache(f))).map((f) => f.path));
+    for (const path of this.ticketPaths) {
+      const f = this.app.vault.getAbstractFileByPath(path);
+      const cache = f instanceof TFile ? this.app.metadataCache.getFileCache(f) : null;
       if (!isTicketCache(cache)) continue;
       if (deck && deck.isExcluded && deck.isExcluded(f)) continue;
       out.push(this.toTicket(f, cache, today));
     }
     out.sort(ticketSort);
     if (this.cache) this.emitSoon(); // a new day: every "today" and "overdue" on screen moves on
-    this.cache = { day: dayKey(Date.now()), list: out, paths: new Set(out.map((t) => t.file.path)) };
+    this.cache = { day: dayKey(Date.now()), list: out };
     return out;
   },
   toTicket(f, cache, today) {

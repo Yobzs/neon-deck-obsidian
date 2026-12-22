@@ -1,11 +1,11 @@
 Object.assign(NeonTasks.prototype, {
   /* global tasks ---------------------------------------------------------- */
   async addGlobal(text) {
-    text = String(text || '').trim();
-    if (!text) return;
-    this.settings.globalTasks.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text, created: Date.now() });
+    const texts = taskLines(text);
+    if (!texts.length) return;
+    for (const x of texts) this.settings.globalTasks.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: x, created: Date.now() });
     await this.globalChanged();
-    new Notice('✦ Global task added');
+    new Notice(texts.length > 1 ? `✦ ${texts.length} global tasks added` : '✦ Global task added');
   },
   async globalChanged() {
     this.emit();
@@ -69,7 +69,8 @@ Object.assign(NeonTasks.prototype, {
           row.addClass('is-done');
           window.setTimeout(async () => {
             const idx = this.settings.globalTasks.findIndex((x) => x.id === t.id);
-            if (idx >= 0) this.settings.globalTasks.splice(idx, 1);
+            if (idx < 0) return; // deleted while the tick was still playing
+            this.settings.globalTasks.splice(idx, 1);
             this.logDone(t.text, 'global');
             await this.globalChanged();
           }, 900);

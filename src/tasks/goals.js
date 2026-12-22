@@ -143,12 +143,14 @@ Object.assign(NeonTasks.prototype, {
     if (idx < 0) return;
     list.splice(idx, 1);
     // also offered by an open goal tab ("Goal deleted · Undo")
-    const undo = (this.goalUndoRemove = async () => {
-      this.goalUndoRemove = null;
+    const undos = (this.goalUndos = this.goalUndos || new Map()); // goal id -> undo: each tab brings back its own goal
+    const undo = async () => {
+      undos.delete(g.id);
       if (list.includes(g)) return;
       list.splice(Math.min(idx, list.length), 0, g);
       await this.goalsChanged();
-    });
+    };
+    undos.set(g.id, undo);
     await this.goalsChanged();
     this.goalUndo('Goal deleted', undo);
   },

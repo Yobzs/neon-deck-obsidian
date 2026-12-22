@@ -28,7 +28,8 @@ const TASK_LINE_RE = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[ \]\s+(.*)$/;
 function taskMetaless(raw) {
   return raw
     .replace(/(?:📅|⏳|🛫|✅|➕)\s*\d{4}-\d{2}-\d{2}/gu, '')
-    .replace(/🔁[^📅⏳🛫✅➕]*/gu, '')
+    .replace(new RegExp(RULE_RE.source, 'gu'), '')
+    .replace(/(?:🆔|⛔)\s*[\w-]+(?:\s*,\s*[\w-]+)*|🏁\s*\w+/gu, '')
     .replace(/[⏫🔼🔽🔺⏬]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -94,7 +95,16 @@ function replay(el, cls) {
 /** Quick shake, e.g. Enter on an empty add box. */
 const shake = (el) => replay(el, 'is-shake');
 /** True while the user types in an edit field inside `list`: don't touch the list then. */
-const editingIn = (list) => !!(document.activeElement && document.activeElement.matches('.nt-edit') && list.contains(document.activeElement));
+const editingIn = (list) => {
+  const a = list.ownerDocument.activeElement; // the list's own window (popouts)
+  return !!(a && a.matches('.nt-edit') && list.contains(a));
+};
+/** Typed or pasted text as task texts: one per line, list marks off. */
+const taskLines = (text) =>
+  String(text || '')
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*[-*+]\s+(\[.\]\s+)?/, '').trim())
+    .filter(Boolean);
 /** Collapse a row out of its list, then remove it. */
 function leaveRow(el) {
   if (prefersReducedMotion() || !el.matches('.nt-task, .ng-row, .ng-item, .ng-log')) return el.remove();

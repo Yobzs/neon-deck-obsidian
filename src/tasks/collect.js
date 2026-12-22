@@ -22,23 +22,23 @@ Object.assign(NeonTasks.prototype, {
     const sources = new Map();
     for (const f of app.vault.getMarkdownFiles()) {
       const cache = app.metadataCache.getFileCache(f);
-      if (!cache || !cache.listItems) continue;
-      if (isTicketCache(cache)) continue;
+      // the cheap check first: most notes have no open task
+      if (!cache || !cache.listItems || !cache.listItems.some((li) => li.task === ' ') || isTicketCache(cache)) continue;
       if (this.isTaskSource(f, cache) || f.path === this.quickPath()) {
         sources.set(f.path, { f, cache, daily: null });
         continue;
       }
       const d = dailyDateOf(app, f);
-      if (d && !d.isAfter(today) && cache.listItems.some((li) => li.task === ' ')) sources.set(f.path, { f, cache, daily: d });
+      if (d && !d.isAfter(today)) sources.set(f.path, { f, cache, daily: d });
     }
     const files = (this.taskFiles = this.taskFiles || new Map());
     for (const p of files.keys()) if (!sources.has(p)) files.delete(p);
     const out = [];
     for (const { f, cache, daily } of sources.values()) {
       const lis = cache.listItems.filter((li) => li.task === ' ');
-      if (!lis.length) continue;
       let ent = files.get(f.path);
-      if (!ent || ent.mtime !== f.stat.mtime || ent.size !== f.stat.size) {
+      // read again after a change, or when the index has moved on to lines we did not keep
+      if (!ent || ent.mtime !== f.stat.mtime || ent.size !== f.stat.size || lis.some((li) => !ent.lines.has(li.position.start.line))) {
         const lines = (await app.vault.cachedRead(f)).split('\n');
         ent = { mtime: f.stat.mtime, size: f.stat.size, lines: new Map(lis.map((li) => [li.position.start.line, lines[li.position.start.line] || ''])) };
         files.set(f.path, ent);
@@ -46,10 +46,6 @@ Object.assign(NeonTasks.prototype, {
       const carried = daily && !daily.isSame(today, 'day') ? daily : null;
       for (const li of lis) {
         const ln = li.position.start.line;
-        if (!ent.lines.has(ln)) {
-          ent.mtime = -1; // the cache moved on without a new mtime: read again next time
-          continue;
-        }
         const line = ent.lines.get(ln).replace(/\r$/, '');
         const m = line.match(TASK_LINE_RE);
         if (!m || !m[1].trim()) continue;
@@ -94,29 +90,28 @@ Object.assign(NeonTasks.prototype, {
     return normalizePath(p.endsWith('.md') ? p : p + '.md');
   },
   async addQuickTask(text) {
-    text = String(text || '').trim();
-    if (!text) return;
-    // shown at once; the real row takes its place once Obsidian has indexed the note
-    const pend = { text, at: Date.now() };
-    (this.pendingQuick = this.pendingQuick || []).push(pend);
+    const texts = taskLines(text);
+    if (!texts.length) return;
+    // shown at once; the real rows take their place once Obsidian has indexed the note
+    const pend = texts.map((x) => ({ text: x, at: Date.now() }));
+    this.pendingQuick = [...(this.pendingQuick || []), ...pend];
     this.emit();
     try {
-      await this.writeQuickTask(text);
+      await this.writeQuickTasks(texts);
     } catch (e) {
-      console.error('Neon Tasks: could not add task', e);
-      new Notice('Could not add the task');
-      this.pendingQuick = this.pendingQuick.filter((x) => x !== pend);
+      this.pendingQuick = this.pendingQuick.filter((x) => !pend.includes(x));
       this.emit();
+      throw e; // the caller still has the text and tells the user
     }
   },
-  async writeQuickTask(text) {
+  async writeQuickTasks(texts) {
     const path = this.quickPath();
     let f = this.app.vault.getAbstractFileByPath(path);
     if (!(f instanceof TFile)) {
       await ensureFolder(this.app, path.split('/').slice(0, -1).join('/'));
       f = await createOrGet(this.app, path, `---\ntags:\n  - tasks\n---\n# Quick tasks\n\nAdded from the dashboard. Stays until ticked.\n\n`);
     }
-    await writeNote(this.app, f, (d) => d.replace(/\s*$/, '') + `\n- [ ] ${text}\n`);
+    await writeNote(this.app, f, (d) => d.replace(/\s*$/, '') + `\n${texts.map((x) => `- [ ] ${x}`).join('\n')}\n`);
   },
   /** Rewrite one open task line in its note (item 15); the line must still be the task that was shown. */
   async editTask(t, raw) {
@@ -148,14 +143,19 @@ Object.assign(NeonTasks.prototype, {
   async completeTask(t) {
     const stamp = this.settings.stampDone ? ` ✅ ${dayKey()}` : '';
     let ok = false;
+    // a repeating task leaves its next one behind; a rule Neon can't read is not ticked, or the task would just end
+    const next = nextRepeat(t.raw, moment().startOf('day'));
+    if (next === null) {
+      new Notice('Neon can’t work out when this task repeats. Tick it in its note with the Tasks plugin.', 8000);
+      return false;
+    }
     await writeNote(this.app, t.file, (data) => {
       const lines = data.split('\n');
       const l = lines[t.line];
       // the line must still be this open task (the note may have changed since the list was drawn)
       if (l === undefined || !/\[ \]/.test(l) || !l.includes(t.raw)) return data;
-      const cr = l.endsWith('\r') ? '\r' : '';
-      const body = cr ? l.slice(0, -1) : l;
-      lines[t.line] = body.replace('[ ]', '[x]') + stamp + cr;
+      lines[t.line] = l.replace('[ ]', '[x]') + stamp;
+      if (next) lines.splice(t.line, 0, l.replace(t.raw, () => next));
       ok = true;
       return lines.join('\n');
     });

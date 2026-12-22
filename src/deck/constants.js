@@ -73,7 +73,6 @@ const DEFAULT_SETTINGS = {
 /** 1.2 keys that moved to Neon Tickets / were removed; dropped after migration. */
 const OLD_KEYS = ['glass', 'intensity', 'styleVersion', 'stampDone'];
 
-const pal = (i) => `var(--nd-c${i + 1}, ${PALETTE[i]})`;
 function countWords(text) {
   const m = stripFrontmatter(text).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu);
   return m ? m.length : 0;

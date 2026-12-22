@@ -7,7 +7,13 @@ async function ensureFolder(app, path) {
   let acc = '';
   for (const part of parts) {
     acc = acc ? `${acc}/${part}` : part;
-    if (!app.vault.getAbstractFileByPath(acc)) await app.vault.createFolder(acc);
+    if (app.vault.getAbstractFileByPath(acc)) continue;
+    try {
+      await app.vault.createFolder(acc);
+    } catch (e) {
+      // made a moment earlier by another call, or there under another spelling (Windows and Mac ignore case)
+      if (!(await app.vault.adapter.exists(acc))) throw e;
+    }
   }
 }
 function uniquePath(app, folder, name, ext = 'md') {
@@ -94,7 +100,8 @@ function dailyDateOf(app, file) {
   const folder = o.folder ? normalizePath(o.folder) : '';
   const parent = file.parent && file.parent.path !== '/' ? file.parent.path : '';
   if (folder && parent !== folder && !parent.startsWith(folder + '/')) return null;
-  const m = moment(file.basename, o.format, true);
+  // a format may hold folders (YYYY/MM/YYYY-MM-DD): compare as much of the path as the format describes
+  const m = moment(file.path.replace(/\.md$/, '').split('/').slice(-o.format.split('/').length).join('/'), o.format, true);
   return m.isValid() ? m : null;
 }
 async function ensureToday(app) {
@@ -108,7 +115,7 @@ async function ensureToday(app) {
     if (tf) content = await app.vault.read(tf);
   }
   content = applyTemplate(content, moment(), path.split('/').pop().replace(/\.md$/, ''));
-  await ensureFolder(app, o.folder);
+  await ensureFolder(app, path.split('/').slice(0, -1).join('/'));
   return createOrGet(app, path, content);
 }
 

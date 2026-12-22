@@ -3,6 +3,7 @@
   "manifest": "src/kernel/manifest.json",
   "shared": [
     "src/shared/shared.js",
+    "src/shared/markdown.js",
     "src/shared/modals.js",
     "src/shared/windows.js",
     "src/shared/files.js",
@@ -63,6 +64,7 @@
       "cls": "NeonTasks",
       "files": [
         "src/tasks/helpers.js",
+        "src/tasks/recurrence.js",
         "src/tasks/settings.js",
         "src/tasks/plugin.js",
         "src/tasks/goals.js",

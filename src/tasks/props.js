@@ -46,16 +46,18 @@ Object.assign(NeonTasks.prototype, {
       txt.setText(`${n} no category`);
     };
     this.register(this.onChange(update));
+    // any note can gain or lose its category, not only the ones the widget reads
+    this.registerEvent(this.app.metadataCache.on('changed', debounce(update, 1500, true)));
     this.app.workspace.onLayoutReady(update);
   },
   updateBar() {
-    document.querySelectorAll('.nt-nocat-bar').forEach((el) => el.remove());
+    if (this.noCatBar) this.noCatBar.remove(); // wherever it is: the note may be in a popout
     if (!this.settings.showNoCategoryBar) return;
     const view = this.app.workspace.getActiveViewOfType(obsidian.MarkdownView);
     if (!view || !view.file || !this.needsCategory(view.file)) return;
     const file = view.file;
     const header = view.containerEl.querySelector('.view-header');
-    const bar = createDiv('nt-nocat-bar');
+    const bar = (this.noCatBar = createDiv('nt-nocat-bar'));
     if (header) header.after(bar);
     else view.containerEl.prepend(bar);
     icon(bar, 'tag');
@@ -63,14 +65,15 @@ Object.assign(NeonTasks.prototype, {
     for (const c of [...CATS, 'untracked']) {
       const b = bar.createEl('button', { cls: 'nd-pill-btn', text: CAT_LABEL[c] });
       b.style.setProperty('--pill-accent', c === 'untracked' ? 'var(--nd-muted)' : catColor(c));
-      b.addEventListener('click', async () => {
+      const pick = async () => {
         await this.app.fileManager.processFrontMatter(file, (fm) => {
           fm[c] = true;
           if (!fm.created) fm.created = moment(file.stat.ctime).format('YYYY-MM-DD');
           reorderProps(fm);
         });
         bar.remove();
-      });
+      };
+      b.addEventListener('click', () => runSafe(pick, 'Could not set the category'));
     }
     const x = bar.createDiv('nt-nocat-x');
     setIcon(x, 'x');
@@ -89,11 +92,16 @@ Object.assign(NeonTasks.prototype, {
       const fm = (cache && cache.frontmatter) || {};
       const tags = cache && cache.frontmatter ? fmTags(fm).map((t) => String(t).toLowerCase()) : [];
       const hit = old.some((o) => fm[o] != null || tags.includes(o) || (typeof fm.category === 'string' && fm.category.toLowerCase() === o));
-      if (hit && (await this.fixProps(f))) n++;
+      if (hit && (await runSafe(() => this.fixProps(f), `Could not update “${f.basename}”`))) n++;
     }
     this.settings.catMigrated = true;
     await this.saveSettings();
     if (n) new Notice(`✦ Renamed the Ops category to Operations in ${n} note${n === 1 ? '' : 's'}`);
+  },
+  /** Fix one note and say what happened. */
+  async fixOne(file) {
+    const changed = await runSafe(() => this.fixProps(file), 'Could not fix the properties');
+    if (changed !== undefined) new Notice(changed ? '✦ Properties fixed' : 'Properties already tidy');
   },
   async fixProps(file) {
     const cache = this.app.metadataCache.getFileCache(file);
@@ -103,12 +111,12 @@ Object.assign(NeonTasks.prototype, {
       const before = JSON.stringify(fm);
       // tags: always a clean list
       if (fm.tags != null) {
-        const tags = [...new Set(fmTags(fm))];
+        const tags = [...new Set(fmTagsRaw(fm))];
         if (tags.length) fm.tags = tags;
         else delete fm.tags;
       }
       if (fm.tag != null && fm.tags == null) {
-        const tags = fmTags({ tags: fm.tag });
+        const tags = fmTagsRaw({ tags: fm.tag });
         if (tags.length) fm.tags = tags;
         delete fm.tag;
       }
@@ -155,8 +163,16 @@ Object.assign(NeonTasks.prototype, {
       warning: false,
       onConfirm: async () => {
         let n = 0;
-        for (const f of files) if (await this.fixProps(f)) n++;
-        new Notice(`✦ Fixed ${n} of ${files.length} notes`);
+        const bad = []; // one note with broken properties must not stop the rest
+        for (const f of files) {
+          try {
+            if (await this.fixProps(f)) n++;
+          } catch (e) {
+            console.error('Neon Tasks: could not fix', f.path, e);
+            bad.push(f.basename);
+          }
+        }
+        new Notice(`✦ Fixed ${n} of ${files.length} notes${bad.length ? `. Properties that can’t be read: ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ` and ${bad.length - 5} more` : ''}` : ''}`, bad.length ? 0 : undefined);
       },
     }).open();
   },

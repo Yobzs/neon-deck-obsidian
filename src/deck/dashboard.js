@@ -2,7 +2,7 @@
 /* Dashboard                                                           */
 /* ------------------------------------------------------------------ */
 
-/** Default 4×4 layout; satellite slots fall back to their neighbours. */
+/** The full 4×4 layout, every module on. */
 const DASH_LAYOUT = [
   ['totals', 'pulse', 'pulse', 'tickets'],
   ['totals', 'tasks', 'global', 'tickets'],
@@ -11,24 +11,26 @@ const DASH_LAYOUT = [
 ];
 /** Smallest grid height: the row minimums in styles.css (120 + 150 + 150 + 140) plus 3 gaps of 14. */
 const DASH_GRID_MIN = 752; // the row minimums in styles-dashboard.css plus 3 gaps; Activity needs 290 for six full weeks
-const SLOT_FALLBACK = { tasks: 'global', global: 'tasks', tickets: 'time', time: 'tickets', capture: 'recent' };
+/** Who may grow into the place of an absent card, in this order. */
+const SLOT_GROW = ['tasks', 'global', 'tickets', 'time', 'recent', 'activity', 'pulse', 'capture', 'totals'];
 
+/** Grid areas for the cards that are there (a module can be off): neighbours grow into the gaps by whole edges, so every
+ *  card stays one rectangle (else the browser drops the whole layout); a gap nobody can fill is a '.'. */
 function dashAreas(present) {
-  const resolve = (name) => {
-    const seen = new Set();
-    let n = name;
-    while (n && !present.has(n) && !seen.has(n)) {
-      seen.add(n);
-      n = SLOT_FALLBACK[n] || null;
-    }
-    if (n && present.has(n)) return n;
-    if (name === 'tasks' || name === 'tickets') return 'activity';
-    return null;
+  const all = DASH_LAYOUT.map((r) => r.map((n) => (present.has(n) ? n : null)));
+  const used = all[0].map((_, c) => all.some((r) => r[c]));
+  const rows = all.map((r) => r.filter((_, c) => used[c]));
+  const cols = rows[0].length;
+  /** Cells just outside one side of a card; [] at the edge of the grid. */
+  const edge = (name, dr, dc) => {
+    const at = [];
+    rows.forEach((r, y) => r.forEach((n, x) => n === name && at.push([y + dr, x + dc])));
+    return at.every(([y, x]) => rows[y] && x >= 0 && x < cols) ? at.filter(([y, x]) => rows[y][x] !== name) : [];
   };
-  let rows = DASH_LAYOUT.map((r) => r.map(resolve));
-  const cols = rows[0].map((_, c) => rows.some((r) => r[c] !== null));
-  rows = rows.map((r) => r.filter((_, c) => cols[c]));
-  return { areas: rows.map((r) => `"${r.join(' ')}"`).join(' '), cols: rows[0].length };
+  for (const name of SLOT_GROW.filter((n) => present.has(n)))
+    for (const [dr, dc] of [[0, 1], [0, -1], [-1, 0], [1, 0]])
+      for (let gap = edge(name, dr, dc); gap.length && gap.every(([y, x]) => !rows[y][x]); gap = edge(name, dr, dc)) for (const [y, x] of gap) rows[y][x] = name;
+  return { areas: rows.map((r) => `"${r.map((n) => n || '.').join(' ')}"`).join(' '), cols };
 }
 
 class DashboardView extends ItemView {

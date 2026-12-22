@@ -71,15 +71,17 @@ class NeonTickets extends Plugin {
       this.cache = null;
       this.emitSoon();
     };
-    const known = (path) => !!(this.cache && this.cache.paths.has(path));
+    const known = (path) => !!(this.ticketPaths && this.ticketPaths.has(path));
     this.registerEvent(
       this.app.metadataCache.on('changed', (f, _d, cache) => {
-        if (!isTicketCache(cache) && !known(f.path)) return;
+        const is = isTicketCache(cache);
+        if (!is && !known(f.path)) return;
+        if (this.ticketPaths) this.ticketPaths[is ? 'add' : 'delete'](f.path);
         dirty();
-        if (isTicketCache(cache)) this.fileSoon(f);
+        if (is) this.fileSoon(f);
       }),
     );
-    this.registerEvent(this.app.vault.on('delete', (f) => known(f.path) && dirty()));
+    this.registerEvent(this.app.vault.on('delete', (f) => known(f.path) && (this.ticketPaths.delete(f.path), dirty())));
     // Recently done keeps opening a ticket after it was filed or renamed
     this.registerEvent(
       this.app.vault.on('rename', (f, old) => {
@@ -88,10 +90,18 @@ class NeonTickets extends Plugin {
         if (hits.length) this.saveSettings();
       }),
     );
-    this.registerEvent(this.app.vault.on('rename', (f, old) => (known(old) || f instanceof TFolder || isTicketCache(this.app.metadataCache.getFileCache(f))) && dirty()));
+    this.registerEvent(
+      this.app.vault.on('rename', (f, old) => {
+        if (f instanceof TFolder) this.ticketPaths = null; // scan again
+        else if (!known(old) && !isTicketCache(this.app.metadataCache.getFileCache(f))) return;
+        else if (this.ticketPaths) (this.ticketPaths.delete(old), this.ticketPaths.add(f.path));
+        dirty();
+      }),
+    );
     // the first full index after startup
     const ref = this.app.metadataCache.on('resolved', () => {
       this.app.metadataCache.offref(ref);
+      this.ticketPaths = null;
       dirty();
     });
     this.registerEvent(ref);

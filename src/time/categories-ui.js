@@ -82,8 +82,9 @@ Object.assign(NeonTime.prototype, {
               f.createEl('a', { text: 'Undo', href: '#' }).addEventListener('click', (e) => {
                 e.preventDefault();
                 n.hide();
-                if (list.some((x) => x.id === c.id) || list.length >= CAT_MAX) return;
-                list.splice(Math.min(i, list.length), 0, c);
+                const now = this.settings.categories; // applyCats made a new list since
+                if (now.some((x) => x.id === c.id) || now.length >= CAT_MAX) return;
+                now.splice(Math.min(i, now.length), 0, c);
                 this.applyCats(true);
                 redraw();
               });

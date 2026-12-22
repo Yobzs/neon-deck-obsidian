@@ -42,18 +42,11 @@ class TodayView extends ItemView {
     this.stats = { open: stat('open today', 'is-accent'), old: stat('from earlier', 'is-warn'), done: stat('done today') };
     const card = widget(root, 'ng-panel nt-today-card', 'Tasks', 'list-checks', 'today’s note · due today · quick · left over');
     this.card = card;
-    button(card.actions, { icon: 'calendar-days', cls: 'nd-icon-btn', title: 'Open today’s note', onClick: async () => openFile(this.app, await ensureToday(this.app)) });
+    button(card.actions, { icon: 'calendar-days', cls: 'nd-icon-btn', title: 'Open today’s note', onClick: () => runSafe(async () => openFile(this.app, await ensureToday(this.app)), 'Could not open today’s note') });
     this.list = card.body.createDiv('nt-list nt-today-list');
     const add = card.body.createDiv('nt-add');
     const input = add.createEl('input', { cls: 'nd-input', attr: { type: 'text', placeholder: 'Add a task… (Enter → Quick tasks)', 'aria-label': 'New task' } });
-    input.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || e.isComposing) return;
-      if (!input.value.trim()) return shake(add);
-      const v = input.value;
-      input.value = '';
-      replay(add, 'is-sent');
-      p.addQuickTask(v);
-    });
+    p.bindQuickAdd(add, input);
     this.mountPattern();
     this.registerEvent(this.app.workspace.on('neon-deck:core-ready', () => this.mountPattern()));
     this.registerEvent(this.app.workspace.on('neon-deck:core-unloaded', () => this.unmountPattern()));

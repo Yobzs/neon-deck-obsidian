@@ -1,22 +1,4 @@
 /* ---- ticket note body -------------------------------------------------- */
-/** Line numbers inside closed ``` / ~~~ blocks (their fences included). */
-function fencedLines(lines) {
-  const out = new Set();
-  let open = -1;
-  let mark = '';
-  lines.forEach((l, i) => {
-    const m = l.match(/^\s*(`{3,}|~{3,})(.*)$/);
-    if (!m) return;
-    if (open < 0) {
-      open = i;
-      mark = m[1];
-    } else if (m[1][0] === mark[0] && m[1].length >= mark.length && !m[2].trim()) {
-      for (let k = open; k <= i; k++) out.add(k);
-      open = -1;
-    }
-  });
-  return out;
-}
 const headLevel = (l) => (l.match(/^(#{1,6})\s/) || ['', ''])[1].length;
 const isSectionHead = (l) => Object.values(SEC).some((s) => s.re.test(l.trim()));
 /** [heading line, end) of a ticket section. It ends at the next ticket section or a heading of its own level; other
