@@ -1,3 +1,9 @@
+/** "IT-1 Printer" with id IT-1 -> "Printer"; "IT-12 …" keeps its name. The file name holds the id as safeName() wrote it. */
+function titleWithoutId(title, id) {
+  for (const k of id ? [id, safeName(id)] : [])
+    if (k && title.startsWith(k) && !/^[\p{L}\p{N}]/u.test(title.slice(k.length))) return title.slice(k.length).replace(/^[\s·:\-–—]+/, '') || title;
+  return title;
+}
 Object.assign(NeonTickets.prototype, {
   /* collecting ------------------------------------------------------------- */
   collectTickets() {
@@ -12,6 +18,7 @@ Object.assign(NeonTickets.prototype, {
       out.push(this.toTicket(f, cache, today));
     }
     out.sort(ticketSort);
+    if (this.cache) this.emitSoon(); // a new day: every "today" and "overdue" on screen moves on
     this.cache = { day: dayKey(Date.now()), list: out, paths: new Set(out.map((t) => t.file.path)) };
     return out;
   },
@@ -42,7 +49,7 @@ Object.assign(NeonTickets.prototype, {
       // anything done yet: a status past Open, or a ticked step (issue 59)
       started: normTicketStatus(fm.status) !== 'open' || ((cache && cache.listItems) || []).some((li) => li.task && li.task !== ' '),
     };
-    if (t.id && t.title.startsWith(t.id)) t.title = t.title.slice(t.id.length).replace(/^[\s·:\-–—]+/, '') || t.title;
+    t.title = titleWithoutId(t.title, t.id);
     if (due) {
       const span = due.clone().endOf('day').diff(created, 'minutes');
       t.progress = span > 0 ? clamp(moment().diff(created, 'minutes') / span, 0, 1) : 1;

@@ -16,7 +16,8 @@
     transform: translateY(8px) scale(0.985);
   }
 }
-.nd-look-modal .modal-close-button {
+.nd-look-modal .modal-close-button,
+.nd-look-modal > .modal-header-button {
   z-index: 3;
 }
 .nd-look-modal .modal-content.nd-lp {

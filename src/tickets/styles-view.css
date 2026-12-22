@@ -346,7 +346,7 @@ button.tk-id {
   flex-direction: column;
   gap: 12px;
 }
-.tk-row {
+.tk-form-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;

@@ -1,0 +1,61 @@
+/* steps you can move (issue 98): the grip shows on hover, the drop place is a line */
+.tk-grip {
+  flex: none;
+  display: flex;
+  width: 12px;
+  margin: 3px -6px 0 -8px;
+  color: var(--nd-faint);
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 150ms ease;
+}
+.tk-grip svg {
+  width: 12px;
+  height: 14px;
+}
+.tk-step[draggable='true']:hover .tk-grip,
+.tk-step[draggable='true']:focus-within .tk-grip {
+  opacity: 1;
+}
+.tk-step.is-dragging {
+  opacity: 0.5;
+}
+.tk-step.is-drop-above {
+  box-shadow: 0 -2px 0 var(--nd-go);
+}
+.tk-step.is-drop-below {
+  box-shadow: 0 2px 0 var(--nd-go);
+}
+.tk-step.is-moved {
+  animation: tk-step-moved 420ms ease-out;
+}
+@keyframes tk-step-moved {
+  from {
+    background: color-mix(in srgb, var(--nd-go) 26%, transparent);
+  }
+}
+.tk-foot .tk-delete {
+  color: var(--nd-faint);
+}
+.tk-foot .tk-delete:hover {
+  color: var(--text-error);
+}
+/* the waiting line is a button: it opens the waiting details */
+button.tk-waiting {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+button.tk-waiting:hover {
+  filter: brightness(1.12);
+}
+@media (hover: none) {
+  .tk-grip { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tk-grip { transition: none; }
+  .tk-step.is-moved { animation: none; }
+}

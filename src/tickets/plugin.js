@@ -57,6 +57,7 @@ class NeonTickets extends Plugin {
     cur('ticket-postpone-1', 'Ticket: postpone current ticket by 1 day', (t) => this.postpone(t, 1));
     cur('ticket-postpone-7', 'Ticket: postpone current ticket by 1 week', (t) => this.postpone(t, 7));
     cur('ticket-due', 'Ticket: set due date of current ticket', (t) => this.promptDate(t, 'due'));
+    cur('ticket-delete', 'Ticket: delete current ticket…', (t) => new DeleteTicketModal(this, t).open());
     cur('ticket-view', 'Ticket: toggle ticket view / note', (t) => {
       const leaf = this.app.workspace.getLeaf(false);
       if (leaf.view.getViewType() === VIEW_TICKET) this.openRaw(t.file, leaf);
@@ -79,6 +80,14 @@ class NeonTickets extends Plugin {
       }),
     );
     this.registerEvent(this.app.vault.on('delete', (f) => known(f.path) && dirty()));
+    // Recently done keeps opening a ticket after it was filed or renamed
+    this.registerEvent(
+      this.app.vault.on('rename', (f, old) => {
+        const hits = this.settings.statusLog.filter((x) => x.path === old);
+        for (const x of hits) x.path = f.path;
+        if (hits.length) this.saveSettings();
+      }),
+    );
     this.registerEvent(this.app.vault.on('rename', (f, old) => (known(old) || f instanceof TFolder || isTicketCache(this.app.metadataCache.getFileCache(f))) && dirty()));
     // the first full index after startup
     const ref = this.app.metadataCache.on('resolved', () => {
@@ -215,9 +224,10 @@ class NeonTickets extends Plugin {
     const proto = obsidian.WorkspaceLeaf.prototype;
     const orig = proto.setViewState;
     const self = this;
-    proto.setViewState = function (state, eState) {
+    let on = true;
+    const ours = (proto.setViewState = function (state, eState) {
       try {
-        if (self.settings.openInTicketView && state && state.type === 'markdown' && state.state && typeof state.state.file === 'string' && !self.rawPaths.has(state.state.file)) {
+        if (on && self.settings.openInTicketView && state && state.type === 'markdown' && state.state && typeof state.state.file === 'string' && !self.rawPaths.has(state.state.file)) {
           const f = self.app.vault.getAbstractFileByPath(state.state.file);
           if (f instanceof TFile && isTicketCache(self.app.metadataCache.getFileCache(f))) state = Object.assign({}, state, { type: VIEW_TICKET });
         }
@@ -225,9 +235,10 @@ class NeonTickets extends Plugin {
         console.error('Neon Tickets routing', e);
       }
       return orig.call(this, state, eState);
-    };
+    });
     this.register(() => {
-      if (proto.setViewState !== orig) proto.setViewState = orig;
+      on = false; // another plugin may have wrapped ours: then ours stays in the chain and does nothing
+      if (proto.setViewState === ours) proto.setViewState = orig;
     });
   }
   /** A click on a ticket: pop-up by default, Ctrl/Cmd+click opens a tab. */

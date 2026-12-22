@@ -10,11 +10,11 @@ Object.assign(NeonTickets.prototype, {
   },
   async log(t, text) {
     await writeNote(this.app, t.file, (d) => addToSection(d, 'log', `- ${STAMP()} — ${text}`));
-    this.app.workspace.trigger('neon:ticket-changed', { file: t.file, id: t.id, title: t.title, change: text });
+    this.ticketChanged(t, text);
   },
   /** Change a ticket's status. Done is refused (false) while steps are open. */
   async setStatus(t, status) {
-    if (status === t.status) return;
+    if (status === t.status && status !== 'waiting') return; // waiting again: change who or the follow-up date
     if (status === 'done') {
       const n = await this.openSteps(t);
       if (n) {
@@ -24,10 +24,10 @@ Object.assign(NeonTickets.prototype, {
     }
     if (status === 'waiting') {
       return new WaitingModal(this, t, async ({ who, followUp }) => {
-        const wait = { status: 'waiting', waiting_on: who || null, follow_up: followUp || null, waiting_since: dayKey() };
+        const wait = { status: 'waiting', waiting_on: who || null, follow_up: followUp || null, waiting_since: t.waitingSince && t.status === 'waiting' ? t.waitingSince.format('YYYY-MM-DD') : dayKey() };
         if (t.status === 'done') wait.completed = null;
         await this.patch(t, wait);
-        this.logStatus(t, 'waiting');
+        if (t.status !== 'waiting') this.logStatus(t, 'waiting');
         await this.log(t, `Waiting${who ? ' on ' + who : ''}${followUp ? ` · follow up ${moment(followUp).format('ddd D MMM')}` : ''}`);
       }).open();
     }
@@ -83,11 +83,8 @@ Object.assign(NeonTickets.prototype, {
       onSubmit: (v) => (key === 'due' ? this.setDue(t, v) : this.setRemind(t, v)),
     }).open();
   },
-  async addLog(t, text) {
-    await this.log(t, text);
-  },
   async addDescription(t, text) {
-    await writeNote(this.app, t.file, (d) => addToSection(d, 'description', text));
+    await writeNote(this.app, t.file, (d) => addToSection(d, 'description', sectionText(text)));
     await this.log(t, 'Description updated');
   },
   async logTime(t, { min, note }) {

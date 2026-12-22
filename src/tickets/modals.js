@@ -20,7 +20,7 @@ class NewTicketModal extends Modal {
       if (note) l.createSpan({ cls: req ? 'tk-req' : 'tk-opt', text: note });
       return f;
     };
-    const row = () => c.createDiv('tk-row');
+    const row = () => c.createDiv('tk-form-row');
     // template picker (only when there are templates): fills in steps, description, priority and due
     const tpls = p.templates || [];
     let tplPick = null;
@@ -151,8 +151,12 @@ class NewTicketModal extends Modal {
       }
       const pending = stepIn.value.trim();
       if (pending) steps.push(pending);
-      this.close();
-      await p.createTicket({
+      if (this.creating) return;
+      this.creating = true;
+      // the form closes only once the ticket exists: a failed save loses nothing
+      let made;
+      try {
+        made = await runSafe(() => p.createTicket({
         title: title.value.trim(),
         id: id.value.trim(),
         description: desc.value.trim(),
@@ -162,7 +166,11 @@ class NewTicketModal extends Modal {
         remind: remValue(),
         steps,
         jira: jira.value.trim(),
-      });
+      }, () => this.close()).then(() => true), 'Could not create the ticket');
+      } finally {
+        this.creating = false;
+      }
+      if (!made && pending) steps.pop(); // it still stands in the box
     };
     for (const el of [title, desc]) el.addEventListener('input', () => (el.removeClass('is-invalid'), syncValid()));
     due.addEventListener('input', syncDue);
@@ -290,65 +298,6 @@ class TemplateModal extends Modal {
   }
 }
 
-/** Clear done tickets: all of them, or only those finished before this month. They go to the system trash. */
-class ClearDoneModal extends Modal {
-  constructor(plugin, done) {
-    super(plugin.app);
-    this.plugin = plugin;
-    this.done = done;
-  }
-  onOpen() {
-    const p = this.plugin;
-    this.modalEl.addClass('nd-modal', 'tk-clear-modal');
-    this.titleEl.setText('Clear done tickets');
-    const c = this.contentEl;
-    const monthStart = moment().startOf('month');
-    const finished = (t) => (t.completed ? t.completed : moment(t.file.stat.mtime));
-    const sets = {
-      before: this.done.filter((t) => finished(t).isBefore(monthStart)),
-      all: this.done,
-    };
-    const what = c.createDiv('tk-field');
-    what.createDiv({ cls: 'tk-label', text: 'Which tickets' });
-    const choice = pills(
-      what,
-      [
-        ['before', `Finished before ${monthStart.format('MMMM')} (${sets.before.length})`],
-        ['all', `All done (${sets.all.length})`],
-      ],
-      sets.before.length ? 'before' : 'all',
-      () => sync(),
-      'tk-chips',
-    );
-    const extra = c.createEl('label', { cls: 'tk-clear-extra' });
-    const withFiles = extra.createEl('input', { attr: { type: 'checkbox' } });
-    withFiles.checked = true;
-    extra.appendText(' Also their screenshots and exported reports');
-    const info = c.createEl('p', { cls: 'tk-faint' });
-    const row = c.createDiv('nd-modal-row');
-    button(row, { text: 'Cancel', onClick: () => this.close() });
-    const go = button(row, {
-      text: 'Move to trash',
-      cls: 'mod-warning',
-      onClick: async () => {
-        const list = sets[choice.get()] || [];
-        if (!list.length) return;
-        this.close();
-        await p.clearDone(list, withFiles.checked);
-      },
-    });
-    const sync = () => {
-      const n = (sets[choice.get()] || []).length;
-      go.toggleClass('is-disabled', !n);
-      info.setText(n ? `${n} ticket${n === 1 ? '' : 's'} go${n === 1 ? 'es' : ''} to the system trash (you can restore them from there). The “done in …” counter counts them no more; time logged in Neon Time stays.` : 'Nothing to clear for this choice.');
-    };
-    sync();
-  }
-  onClose() {
-    this.contentEl.empty();
-  }
-}
-
 /** A screenshot at full size. */
 class ShotModal extends Modal {
   constructor(app, file) {
@@ -381,9 +330,9 @@ class WaitingModal extends Modal {
     who.value = this.t.waitingOn || '';
     c.createDiv({ cls: 'tk-label', text: 'Follow up' });
     const pick = c.createEl('input', { cls: 'nd-input', attr: { type: 'date' } });
-    const when = pills(c, [['1', 'Tomorrow'], ['3', '3d'], ['7', '1w'], ['pick', 'Pick']], '3', () => pick.toggle(when.get() === 'pick'), 'tk-chips');
-    pick.toggle(false);
-    pick.value = moment().add(3, 'days').format('YYYY-MM-DD');
+    const when = pills(c, [['1', 'Tomorrow'], ['3', '3d'], ['7', '1w'], ['pick', 'Pick']], this.t.followUp ? 'pick' : '3', () => pick.toggle(when.get() === 'pick'), 'tk-chips');
+    pick.toggle(!!this.t.followUp);
+    pick.value = (this.t.followUp || moment().add(3, 'days')).format('YYYY-MM-DD');
     const row = c.createDiv('nd-modal-row');
     button(row, { text: 'Cancel', onClick: () => this.close() });
     const save = () => {
@@ -462,9 +411,10 @@ function ticketMenu(plugin, t, m) {
   m.addSeparator();
   if (t.status === 'done') m.addItem((i) => i.setTitle('Reopen').setIcon('rotate-ccw').onClick(() => plugin.setStatus(t, 'open')));
   else m.addItem((i) => i.setTitle('Mark done').setIcon('check').onClick(() => plugin.setStatus(t, 'done')));
+  if (t.status === 'waiting') m.addItem((i) => i.setTitle('Change waiting details…').setIcon('hourglass').onClick(() => plugin.setStatus(t, 'waiting')));
   for (const s of TICKET_STATUS) {
     if (s === 'done') continue;
-    m.addItem((i) => i.setTitle(`Status: ${TICKET_STATUS_LABEL[s]}`).setChecked(t.status === s).onClick(() => plugin.setStatus(t, s)));
+    m.addItem((i) => i.setTitle(`Status: ${TICKET_STATUS_LABEL[s]}`).setChecked(t.status === s).onClick(() => t.status !== s && plugin.setStatus(t, s)));
   }
   m.addSeparator();
   for (const p of [...TICKET_PRIOS].reverse()) m.addItem((i) => i.setTitle(`Priority: ${p}`).setChecked(t.priority === p).onClick(() => plugin.setPriority(t, p)));
@@ -472,5 +422,7 @@ function ticketMenu(plugin, t, m) {
   for (const [n, label] of [[1, '+1 day'], [3, '+3 days'], [7, '+1 week'], [14, '+2 weeks']]) m.addItem((i) => i.setTitle(`Postpone ${label}`).setIcon('calendar-clock').onClick(() => plugin.postpone(t, n)));
   m.addItem((i) => i.setTitle('Set due date…').setIcon('calendar').onClick(() => plugin.promptDate(t, 'due')));
   m.addItem((i) => i.setTitle('Remind me on…').setIcon('bell').onClick(() => plugin.promptDate(t, 'remind')));
+  m.addSeparator();
+  m.addItem((i) => i.setTitle('Delete ticket…').setIcon('trash-2').setWarning(true).onClick(() => new DeleteTicketModal(plugin, t).open()));
 }
 

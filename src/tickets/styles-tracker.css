@@ -124,16 +124,6 @@
   animation-delay: calc(var(--i, 0) * 18ms);
   transition: border-color var(--nd-fast) ease, transform var(--nd-fast) ease, opacity 0.3s ease;
 }
-/* tk-row is also the form's grid row; the tracker one is scoped by .tk-list */
-.tk-form .tk-row {
-  display: grid;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  background: none;
-  cursor: auto;
-  animation: none;
-}
 .tk-list .tk-row:hover {
   border-color: var(--nd-line-strong);
   transform: translateX(2px);

@@ -97,7 +97,8 @@
   box-shadow: none;
   overflow: visible;
 }
-.modal.tk-popup > .modal-close-button {
+.modal.tk-popup > .modal-close-button,
+.modal.tk-popup > .modal-header-button { /* its name since Obsidian 1.16 */
   display: none;
 }
 .modal.tk-popup .modal-content.tk-host {

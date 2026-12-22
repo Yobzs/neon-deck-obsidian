@@ -31,9 +31,9 @@ Object.assign(NeonTickets.prototype, {
       this.moving.delete(file);
     }
   },
-  /** Tickets marked done (or reopened) by editing the note get filed too. */
+  /** Tickets marked done (or reopened) by editing the note get their done date and are filed too. */
   fileSoon(f) {
-    if (!this.settings.autoFile || !(f instanceof TFile)) return;
+    if (!(f instanceof TFile)) return;
     this.fileTimers = this.fileTimers || new Map();
     window.clearTimeout(this.fileTimers.get(f));
     this.fileTimers.set(
@@ -42,6 +42,8 @@ Object.assign(NeonTickets.prototype, {
         this.fileTimers.delete(f);
         const t = this.ticketFor(f);
         if (!t) return;
+        if (t.status === 'done' && !t.completed) await runSafe(() => this.patch(t, { completed: dayKey(f.stat.mtime) }), 'Could not save the done date');
+        if (!this.settings.autoFile) return;
         if (t.status === 'done') await this.moveDone(f, moment());
         else await this.moveBack(f);
       }, 1500),
@@ -114,44 +116,4 @@ Object.assign(NeonTickets.prototype, {
     const links = this.app.metadataCache.resolvedLinks || {};
     return Object.keys(links).some((src) => !from.includes(src) && links[src] && links[src][file.path]);
   },
-
-  /** Move done tickets (and optionally their screenshots and reports) to the system trash; tidy empty Done folders. */
-  async clearDone(list, withFiles) {
-    const reportsDir = normalizePath(`${this.ticketRoot()}/Exports`) + '/';
-    const files = new Set();
-    for (const t of list) {
-      if (withFiles) {
-        const b = parseTicketBody(stripFrontmatter(await this.app.vault.cachedRead(t.file)));
-        for (const shot of b.shots) {
-          const f = this.app.metadataCache.getFirstLinkpathDest(shot.link, t.file.path);
-          if (f) files.add(f);
-        }
-        for (const f of this.app.vault.getMarkdownFiles()) {
-          if (!f.path.startsWith(reportsDir)) continue;
-          const fm = (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {};
-          if (fm.ticket === t.file.path) files.add(f);
-        }
-      }
-      files.add(t.file);
-    }
-    // a screenshot or report another note still links stays (only the cleared tickets' own files go)
-    const from = list.map((t) => t.file.path);
-    for (const f of [...files]) if (!from.includes(f.path) && this.linkedElsewhere(f, from)) files.delete(f);
-    let n = 0;
-    for (const f of files) {
-      try {
-        await this.app.vault.trash(f, true);
-        n++;
-      } catch (e) {
-        console.error('Neon Tickets: could not trash', f.path, e);
-      }
-    }
-    // empty month folders under Done/ go too
-    const done = this.app.vault.getAbstractFileByPath(this.doneRoot());
-    if (done && done.children) for (const d of [...done.children]) if (d.children && !d.children.length) await this.app.vault.trash(d, true);
-    this.cache = null;
-    this.emitSoon();
-    new Notice(`Cleared ${list.length} done ticket${list.length === 1 ? '' : 's'}${n > list.length ? ` and ${n - list.length} file${n - list.length === 1 ? '' : 's'}` : ''} (system trash)`);
-  },
-
 });

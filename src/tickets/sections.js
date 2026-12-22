@@ -1,15 +1,40 @@
 /* ---- ticket note body -------------------------------------------------- */
-function findSection(lines, key) {
-  const start = lines.findIndex((l) => SEC[key].re.test(l.trim()));
-  if (start < 0) return null;
-  let end = lines.length;
-  for (let i = start + 1; i < lines.length; i++) {
-    if (/^#{1,6}\s/.test(lines[i])) {
-      end = i;
-      break;
+/** Line numbers inside closed ``` / ~~~ blocks (their fences included). */
+function fencedLines(lines) {
+  const out = new Set();
+  let open = -1;
+  let mark = '';
+  lines.forEach((l, i) => {
+    const m = l.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (!m) return;
+    if (open < 0) {
+      open = i;
+      mark = m[1];
+    } else if (m[1][0] === mark[0] && m[1].length >= mark.length && !m[2].trim()) {
+      for (let k = open; k <= i; k++) out.add(k);
+      open = -1;
     }
-  }
+  });
+  return out;
+}
+const headLevel = (l) => (l.match(/^(#{1,6})\s/) || ['', ''])[1].length;
+const isSectionHead = (l) => Object.values(SEC).some((s) => s.re.test(l.trim()));
+/** [heading line, end) of a ticket section. It ends at the next ticket section or a heading of its own level; other
+ *  lines starting with # (a pasted script, smaller headings) and code blocks are part of its text. */
+function findSection(lines, key) {
+  const fenced = fencedLines(lines);
+  const start = lines.findIndex((l, i) => !fenced.has(i) && SEC[key].re.test(l.trim()));
+  if (start < 0) return null;
+  const level = headLevel(lines[start].trim());
+  let end = start + 1;
+  while (end < lines.length && (fenced.has(end) || !(headLevel(lines[end]) === level || isSectionHead(lines[end])))) end++;
   return [start, end];
+}
+/** Text typed or pasted into a section: its own ## headings become ###, so they don't end the section. */
+function sectionText(text) {
+  const lines = String(text || '').split(/\r?\n/);
+  const fenced = fencedLines(lines);
+  return lines.map((l, i) => (!fenced.has(i) && (headLevel(l) === 2 || isSectionHead(l)) ? l.replace(/^\s*#{1,6}\s+(.*)$/, (_, t) => (isSectionHead(l) ? `**${t.trim()}**` : `### ${t}`)) : l)).join('\n');
 }
 /** Append `line` to section `key` (created in canonical order when missing); log lines go on top. */
 function addToSection(text, key, line) {
@@ -28,8 +53,9 @@ function addToSection(text, key, line) {
     const block = [SEC[key].head, line, ''];
     while (at > 0 && lines[at - 1] === '' && at === lines.length) at--;
     if (at > 0 && lines[at - 1] !== '') block.unshift('');
+    if (lines[at] === '') block.pop(); // one blank line after it, not two; the rest of the note stays as written
     lines.splice(at, 0, ...block);
-    return lines.join('\n').replace(/\n{3,}/g, '\n\n');
+    return lines.join('\n');
   }
   if (key === 'log') {
     // newest log line on top, so the note reads like every view
@@ -52,7 +78,7 @@ function isChangeLog(text) {
   return CHANGE_LOG_RE.test(text);
 }
 function parseTicketBody(text) {
-  const lines = text.split('\n');
+  const lines = text.split(/\r?\n/);
   const out = { description: [], steps: [], log: [], time: [], shots: [] };
   const sec = (k) => findSection(lines, k);
   const d = sec('description');
@@ -108,7 +134,7 @@ function templateMarkdown(tpl) {
     '---',
     '',
     '## Description',
-    ...(tpl.description ? [tpl.description] : []),
+    ...(tpl.description ? [sectionText(tpl.description)] : []),
     '',
     '## Next steps',
     ...tpl.steps.map((s) => `- [ ] ${s}`),
@@ -133,7 +159,7 @@ function mergeTemplateNote(old, tpl) {
       lines.push('', head, ...body, '');
     }
   };
-  put('description', tpl.description ? [tpl.description] : [], '## Description');
+  put('description', tpl.description ? [sectionText(tpl.description)] : [], '## Description');
   put('steps', tpl.steps.map((s) => `- [ ] ${s}`), '## Next steps');
   return ['---', ...ownFm, ...otherFm, '---', ...lines].join('\n');
 }
@@ -149,7 +175,7 @@ function parseTemplateNote(name, text) {
     const m = fm[1].match(new RegExp(`^${k}:[ \\t]*(.*)$`, 'm'));
     return m ? m[1].trim().replace(/^(["'])(.*)\1$/, '$2') : '';
   };
-  const lines = text.slice(fm[0].length).split('\n');
+  const lines = text.slice(fm[0].length).split(/\r?\n/);
   const d = findSection(lines, 'description');
   const due = parseInt(val('due_days'), 10);
   const prio = val('priority');

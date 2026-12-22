@@ -121,16 +121,23 @@ function minimalEdit(a, b) {
   while (e < a.length - s && e < b.length - s && a[a.length - 1 - e] === b[b.length - 1 - e]) e++;
   return { from: s, to: a.length - e, text: b.slice(s, b.length - e) };
 }
+/** Run a text change on LF lines and give a file with Windows line endings (CRLF) its own endings back. */
+function keepEol(text, fn) {
+  if (!text.includes('\r\n')) return fn(text);
+  const lf = text.replace(/\r\n/g, '\n');
+  const next = fn(lf);
+  return typeof next !== 'string' || next === lf ? text : next.replace(/\n/g, '\r\n');
+}
 const noteQueue = new Map(); // path -> last pending write
 /**
- * Change a note's text with fn(text) -> text. One write at a time per note. When the note is open
+ * Change a note's text with fn(text) -> text (fn always sees \n line ends). One write at a time per note. When the note is open
  * in an editor, the change goes through the editor as a minimal edit, so the cursor, focus and undo
  * of someone typing there are kept (a disk write would reload the editor under them).
  */
 function writeNote(app, file, fn) {
   const run = () => {
     const leaf = app.workspace.getLeavesOfType('markdown').find((l) => l.view.file === file && l.view.editor && l.view.getMode() === 'source');
-    if (!leaf) return app.vault.process(file, fn);
+    if (!leaf) return app.vault.process(file, (text) => keepEol(text, fn));
     const ed = leaf.view.editor;
     const old = ed.getValue();
     const next = fn(old);

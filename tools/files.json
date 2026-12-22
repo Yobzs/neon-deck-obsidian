@@ -4,6 +4,7 @@
   "shared": [
     "src/shared/shared.js",
     "src/shared/modals.js",
+    "src/shared/windows.js",
     "src/shared/files.js",
     "src/shared/categories.js"
   ],
@@ -123,15 +124,18 @@
         "src/tickets/create.js",
         "src/tickets/template-export.js",
         "src/tickets/filing.js",
+        "src/tickets/delete.js",
         "src/tickets/actions.js",
         "src/tickets/steps.js",
+        "src/tickets/step-order.js",
         "src/tickets/model.js"
       ],
       "css": [
         "src/tickets/styles-view.css",
         "src/tickets/styles-tracker.css",
         "src/tickets/styles-card-popup.css",
-        "src/tickets/styles-extras.css"
+        "src/tickets/styles-extras.css",
+        "src/tickets/styles-steps.css"
       ]
     },
     {

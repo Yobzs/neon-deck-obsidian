@@ -59,8 +59,11 @@ Object.assign(NeonTickets.prototype, {
       if (t.status === 'waiting' && !t.followUp) {
         const since = t.waitingSince || moment(t.file.stat.mtime);
         if (now.diff(since, 'days') >= this.settings.autoFollowUpDays) {
-          await this.patch(t, { follow_up: today });
-          await this.log(t, `No answer for ${this.settings.autoFollowUpDays} days — follow up today`);
+          // one ticket that can't be written must not stop the reminders of the others
+          await runSafe(async () => {
+            await this.patch(t, { follow_up: today });
+            await this.log(t, `No answer for ${this.settings.autoFollowUpDays} days — follow up today`);
+          }, `Could not set the follow-up of “${t.title}”`);
         }
       }
     }

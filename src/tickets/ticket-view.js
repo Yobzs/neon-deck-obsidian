@@ -39,10 +39,7 @@ class TicketView extends FileView {
       }),
     );
     // a screenshot file added, deleted or renamed outside the ticket: redraw so thumbnails stay true
-    const shotChange = (f, old) => {
-      const dir = this.plugin.shotFolder() + '/';
-      if (f.path.startsWith(dir) || (old && old.startsWith(dir))) re();
-    };
+    const shotChange = this.card.onShotFiles(re);
     this.registerEvent(this.app.vault.on('delete', shotChange));
     this.registerEvent(this.app.vault.on('rename', shotChange));
     this.registerEvent(this.app.vault.on('create', shotChange));
@@ -183,7 +180,9 @@ class TicketCard {
     const total = b.time.reduce((s, x) => s + x.min, 0);
     tile('Time logged', `${total ? fmtMin(total) : '0m'} · ${CAT_LABEL[t.category] || CAT_LABEL.other}`, '', () => new TimeEntryModal(this.plugin, t, (v) => this.plugin.logTime(t, v)).open(), 'Add time by hand');
     if (t.status === 'waiting') {
-      const w = card.createDiv('tk-waiting');
+      const w = card.createEl('button', { cls: 'tk-waiting', attr: { type: 'button' } });
+      tip(w, 'Change who you wait on or the follow-up date');
+      w.addEventListener('click', () => this.plugin.setStatus(t, 'waiting'));
       icon(w, 'hourglass');
       w.createSpan({ text: `Waiting on ${t.waitingOn || '—'}` });
       if (t.followUp) w.createSpan({ cls: 'tk-wait-fu' + (t.bucket === 'followup' ? ' is-due' : ''), text: ` · follow up ${t.followUp.format('ddd D MMM')}` });
@@ -229,8 +228,11 @@ class TicketCard {
       });
       ss.querySelector('.tk-sec-head').insertBefore(all, ss.querySelector('.tk-sec-plus'));
     }
+    const stepRows = [];
     for (const step of b.steps) {
       const r = ss.createDiv('tk-step' + (step.done ? ' is-done' : ''));
+      stepRows.push(r);
+      icon(r, 'grip-vertical', 'tk-grip');
       const box = r.createDiv('tk-box');
       const label = r.createSpan({ cls: 'tk-step-text', text: step.text, attr: { role: 'button', tabindex: '0', 'aria-pressed': String(step.done) } });
       if (step.done && step.at) r.createSpan({ cls: 'tk-step-at', text: step.at });
@@ -264,6 +266,13 @@ class TicketCard {
         },
       });
     }
+    if (stepRows.length > 1)
+      stepOrder(stepRows, async (from, to) => {
+        await runSafe(() => this.plugin.moveStep(t, b.steps, from, to), 'Could not move the step');
+        await this.render();
+        const now = this.scroll.querySelectorAll('.tk-step')[to];
+        if (now) (now.addClass('is-moved'), now.querySelector('.tk-step-text').focus({ preventScroll: true }));
+      });
     if (!b.steps.length) ss.createDiv({ cls: 'tk-faint', text: 'No steps yet — the + adds one, Enter adds the next.' });
 
     // screenshots: paste (Ctrl+V), drop files on the ticket, or + to pick; saved in Core/Images/Tickets
@@ -290,7 +299,7 @@ class TicketCard {
       }
     } else shs.createDiv({ cls: 'tk-faint', text: 'No screenshots yet — paste one (Ctrl+V), drop image files here, or use the +.' });
 
-    const ls = sec('Log', '', (s) => this.inline(s, 'Write a log line…', (v) => this.plugin.addLog(t, v), false, true), 'Write your own log line');
+    const ls = sec('Log', '', (s) => this.inline(s, 'Write a log line…', (v) => this.plugin.log(t, v), false, true), 'Write your own log line');
     const all = b.log.slice().sort((x, y) => (y.when ? y.when.valueOf() : 0) - (x.when ? x.when.valueOf() : 0));
     // issue 82: work (steps done, time, your own lines) in Log; status updates and edits in Changes
     const log = all.filter((e) => !isChangeLog(e.text));
@@ -320,6 +329,7 @@ class TicketCard {
 
     const foot = card.createDiv('tk-foot');
     button(foot, { text: 'Edit as note', onClick: () => this.host.raw(file) });
+    button(foot, { icon: 'trash-2', cls: 'tk-delete', title: 'Delete ticket…', onClick: () => new DeleteTicketModal(this.plugin, t).open() });
     const dest = this.plugin.doneDest(t, moment());
     if (t.status === 'done') button(foot, { icon: 'rotate-ccw', text: 'Reopen', cls: 'tk-reopen', onClick: () => this.plugin.setStatus(t, 'open') });
     else button(foot, { text: dest ? `Mark done → ${dest}` : 'Mark done', cls: 'mod-cta tk-done' + (done < b.steps.length ? ' is-blocked' : ''), title: done < b.steps.length ? 'Finish all steps first' : '', onClick: () => this.finish(t) });
@@ -351,8 +361,7 @@ class TicketCard {
       return this.render(); // the redraw takes the checkmark away
     }
     this.finishing = false;
-    if (this.host.close) this.host.close();
-    else this.render();
+    this.host.close();
   }
   /** Edit a step's text in place. Saving does not write to the log. */
   editStepInline(r, t, step) {
@@ -393,6 +402,13 @@ class TicketCard {
     input.click();
   }
   /** Paste and drop of images onto the ticket. isActive says whether this card is the one in front. Returns a cleanup function. */
+  /** Vault handler that calls fn when a file in the ticket screenshots folder is added, deleted or renamed. */
+  onShotFiles(fn) {
+    return (f, old) => {
+      const dir = this.plugin.shotFolder() + '/';
+      if (f.path.startsWith(dir) || (old && old.startsWith(dir))) fn();
+    };
+  }
   attachInputs(isActive) {
     const images = (list) => [...(list || [])].filter((f) => IMG_TYPES[f.type]);
     const onPaste = (e) => {
@@ -422,12 +438,17 @@ class TicketCard {
       e.preventDefault();
       this.plugin.addScreenshots(t, files);
     };
-    document.addEventListener('paste', onPaste, true);
+    // the ticket's own window: a tab can be moved to a popout and back
+    let doc = this.el.ownerDocument;
+    const watch = (on) => doc[on ? 'addEventListener' : 'removeEventListener']('paste', onPaste, true);
+    watch(true);
+    const offMove = this.el.onWindowMigrated ? this.el.onWindowMigrated((win) => (watch(false), (doc = win.document), watch(true))) : () => {};
     this.el.addEventListener('dragover', onOver);
     this.el.addEventListener('dragleave', onLeave);
     this.el.addEventListener('drop', onDrop);
     return () => {
-      document.removeEventListener('paste', onPaste, true);
+      watch(false);
+      offMove();
       this.el.removeEventListener('dragover', onOver);
       this.el.removeEventListener('dragleave', onLeave);
       this.el.removeEventListener('drop', onDrop);
@@ -514,10 +535,7 @@ class TicketPopup extends Modal {
     this.refs.push([mc, mc.on('changed', (f) => f === this.file && re())]);
     this.refs.push([v, v.on('rename', (f) => f === this.file && re())]);
     this.refs.push([v, v.on('delete', (f) => f === this.file && this.close())]);
-    const shotChange = (f, old) => {
-      const dir = this.plugin.shotFolder() + '/';
-      if (f.path.startsWith(dir) || (old && old.startsWith(dir))) re();
-    };
+    const shotChange = this.card.onShotFiles(re);
     for (const ev of ['delete', 'rename', 'create']) this.refs.push([v, v.on(ev, shotChange)]);
     this.card.render();
     this.card.mountPattern();
