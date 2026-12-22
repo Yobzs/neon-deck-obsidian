@@ -250,7 +250,6 @@
   color: var(--nd-accent);
 }
 .tm-bal.is-under .tm-bal-v {
-  color: var(--nd-info);
 }
 .tm-week {
   display: grid;

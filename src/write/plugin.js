@@ -140,6 +140,7 @@ class NeonWrite extends Plugin {
         const next = toggleMergeCell(ed.getLine(c.line), c.ch);
         if (next == null) return new Notice('Put the cursor in a table cell that has a cell on its left');
         ed.setLine(c.line, next);
+        ed.setCursor({ line: c.line, ch: Math.min(c.ch, next.length) }); // still in the cell, so the command can split it again
       },
     });
     this.addCommand({ id: 'insert-divider', name: 'Insert divider', editorCallback: (ed) => insertDivider(ed) });

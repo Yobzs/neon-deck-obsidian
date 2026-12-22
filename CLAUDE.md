@@ -7,7 +7,7 @@ If `~/.claude/graphify/neon-deck/` exists, ask it before reading code: `cd ~/.cl
 
 ## Where things are
 - `docs/architecture.md` is the current design (modules, rules, build). `MAP.md` lists every source file and every function/class/method in it (regenerate: `node tools/map.mjs`). Find code there first, then open only that file.
-- `src/shared/shared.js`: helpers used by every module (format, dom, categories, files, cross-module glue). One copy.
+- `src/shared/`: helpers used by every module, one copy, one job per file: `shared.js` (format, DOM, cross-module glue, `runSafe`, `pathSetting`), `files.js` (`writeNote`, folders, daily notes, opening files), `modals.js` (confirm / prompt / date), `windows.js` (`eachWindow`, `onEveryDoc`: the main window and popouts), `markdown.js` (code fences), `categories.js`. Look here before writing a helper.
 - `src/<module>/`: deck, tasks, time, tickets, research, write. `plugin.js` = the module's Plugin class (lifecycle, settings); other files add methods with `Object.assign(Class.prototype, { ... })`, one job per file.
 - `src/kernel/mother.js`: Neon Deck 2 (one plugin): runs each module as a child Plugin; switches, safe mode, data adoption.
 - Styles: `src/<module>/styles*.css` (listed per module in `tools/files.json`); the build concatenates them and embeds the fonts from `src/deck/fonts/`.
@@ -24,3 +24,5 @@ If `~/.claude/graphify/neon-deck/` exists, ask it before reading code: `cd ~/.cl
 - Keep file formats, settings keys, command ids and view types.
 - Files: one job each, target under 400 lines (soft cap 500). New feature = new file + entry in `tools/files.json` + `node tools/map.mjs`.
 - Every bug fixed gets a unit test or a check.
+- Events on `document` / `window` go through `onEveryDoc` / `eachWindow`, else they miss notes in their own window.
+- What a button does goes through `runSafe(fn, 'Could not …')`, so a failure is told and not lost.

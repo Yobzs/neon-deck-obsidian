@@ -87,7 +87,6 @@ button.tk-id {
   border-top: 3px solid var(--nd-accent);
   border-radius: var(--nd-radius);
   background: var(--nd-surface);
-  box-shadow: var(--nd-shadow);
 }
 .tk-card.status-done {
   border-top-color: var(--nd-go);

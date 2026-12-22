@@ -73,7 +73,7 @@ All six are modules of one plugin; switch any off in *Settings → Neon Deck mod
 
 **Updating:** copy only `main.js`, `manifest.json` and `styles.css` over the ones in `.obsidian/plugins/neon-deck/`, then reload. Don't replace the folder itself: it holds your settings and data (since 2.2.1 a copy is kept in `.obsidian/neon-deck-data/` and restored if the folder was replaced).
 
-**Safe mode:** if Neon Deck fails while starting, the next start keeps all modules off; turn them back on in *Settings → Neon Deck modules*.
+**Safe mode:** if Neon Deck fails to finish starting twice in a row, the next start keeps all modules off; turn them back on in *Settings → Neon Deck modules*.
 
 Requires Obsidian 1.5.0+, desktop. Coming from 1.x (six plugins)? Turn the old ones off and reload; their data is copied over once.
 

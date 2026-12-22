@@ -35,7 +35,6 @@
   border: 1.6px solid var(--nd-muted, var(--text-muted));
   border-radius: 6px;
   cursor: pointer;
-  transition: background var(--nd-fast, 150ms) ease, border-color var(--nd-fast, 150ms) ease, box-shadow var(--nd-fast, 150ms) ease;
 }
 .nt-check:hover {
   border-color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
@@ -186,7 +185,6 @@
   height: 13px;
 }
 .nt-gtask.is-dragging {
-  opacity: 0.4;
 }
 .nt-gtask.is-drop-above {
   box-shadow: inset 0 2px 0 var(--nd-accent, var(--interactive-accent));
