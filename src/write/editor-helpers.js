@@ -50,7 +50,6 @@ function caretRect(editor) {
   }
   return null;
 }
-/** Wrap the selection in a mark (or remove it when it's already there, inside or just outside the selection). */
 /**
  * Toggle a symmetric marker (*, **, ~~, ==, `) around line[s..e]. For stars the run length decides
  * the state (1 italic, 2 bold, 3 both), so Italic never eats half of a bold. Returns the new line and selection.
@@ -76,6 +75,12 @@ function toggleMark(line, s, e, mark) {
     e -= inner;
     cut = Math.min(run(s - 1, -1), run(e, 1), 3);
     let bold = cut >= 2, italic = cut % 2 === 1;
+    if (mark === '**' && line.slice(s, e).includes('**')) {
+      // several bold parts in one selection: make all of it one bold part
+      const body = line.slice(s, e).replace(/\*\*/g, '');
+      const m = italic ? '***' : '**';
+      return { line: line.slice(0, s - cut) + m + body + m + line.slice(e + cut), s: s - cut + m.length, e: s - cut + m.length + body.length };
+    }
     if (mark === '**') bold = !bold;
     else italic = !italic;
     return put((bold ? 2 : 0) + (italic ? 1 : 0), '*');
@@ -85,13 +90,22 @@ function toggleMark(line, s, e, mark) {
   cut = line.slice(s - n, s) === mark && line.slice(e, e + n) === mark ? n : 0;
   return put(cut ? 0 : 1, mark);
 }
+/** Wrap the selection in a mark, or remove it when it's already there, inside or just outside the selection. */
 function toggleWrap(editor, open, close = open) {
   const from = editor.getCursor('from');
   const to = editor.getCursor('to');
-  if (open === close && from.line === to.line) {
-    const r = toggleMark(editor.getLine(from.line), from.ch, to.ch, open);
-    editor.replaceRange(r.line, { line: from.line, ch: 0 }, { line: from.line, ch: editor.getLine(from.line).length });
-    editor.setSelection({ line: from.line, ch: r.s }, { line: from.line, ch: r.e });
+  if (open === close) {
+    const lines = [];
+    for (let i = from.line; i <= to.line; i++) lines.push(editor.getLine(i));
+    const old = lines.join('\n');
+    const end = old.length - lines[lines.length - 1].length + to.ch;
+    const r = toggleMark(old, from.ch, end, open);
+    editor.replaceRange(r.line, { line: from.line, ch: 0 }, { line: to.line, ch: lines[lines.length - 1].length });
+    const pos = (n) => {
+      const before = r.line.slice(0, n).split('\n');
+      return { line: from.line + before.length - 1, ch: before[before.length - 1].length };
+    };
+    editor.setSelection(pos(r.s), pos(r.e));
     return;
   }
   const sel = editor.getSelection();

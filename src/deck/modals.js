@@ -124,7 +124,8 @@ class QuickCaptureModal extends Modal {
         await t.run(v);
       } catch (e) {
         console.error('Neon Deck capture', e);
-        new Notice('Capture failed — see console');
+        new Notice('Capture failed: your text is back in the box.');
+        new QuickCaptureModal(this.plugin, v).open(); // never lose what was typed
       }
     };
     input.addEventListener('keydown', (e) => {

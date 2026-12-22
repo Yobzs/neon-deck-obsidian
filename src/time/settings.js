@@ -26,9 +26,7 @@ class NeonTimeSettingTab extends PluginSettingTab {
       .setName('Write a log note per day')
       .setDesc('Totals, a Done today list and a table of entries, for your AI agent to send to Jira. Neon Time itself never connects to Jira or the network.')
       .addToggle((t) => t.setValue(s.writeNotes).onChange((v) => ((s.writeNotes = v), save())));
-    new Setting(containerEl)
-      .setName('Log folder')
-      .addText((t) => t.setValue(s.logFolder).onChange((v) => ((s.logFolder = normalizePath(v.trim() || 'Core/Time Log')), save())))
+    pathSetting(new Setting(containerEl).setName('Log folder'), s.logFolder, 'Core/Time Log', (v) => ((s.logFolder = v), save()))
       .addExtraButton((b) => b.setIcon('refresh-cw').setTooltip('Write today’s note now').onClick(() => p.writeDay(moment().format('YYYY-MM-DD'), true)));
     madeWith(containerEl, 'Neon Time');
   }

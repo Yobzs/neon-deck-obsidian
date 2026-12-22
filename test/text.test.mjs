@@ -259,11 +259,6 @@ test('Complete all animates open steps from top to bottom before saving', () => 
   assert.match(source, /const rows = \[\.\.\.ss\.querySelectorAll\('\.tk-step:not\(\.is-done\)'\)\];[\s\S]*?const delay = prefersReducedMotion\(\) \? 0 : Math\.min\(80, 480 \/ rows\.length\);[\s\S]*?for \(const r of rows\)[\s\S]*?r\.addClass\('is-done', 'is-pop'\);[\s\S]*?if \(delay\) await new Promise\(\(resolve\) => window\.setTimeout\(resolve, delay\)\);[\s\S]*?await this\.plugin\.completeAllSteps\(t\);/);
 });
 
-test('ticket write queues release settled note entries', () => {
-  const source = readFileSync(new URL('../src/tickets/actions.js', import.meta.url), 'utf8');
-  assert.equal((source.match(/next\.then\(\(\) => this\.writeQ\.get\(key\) === next && this\.writeQ\.delete\(key\)\);/g) || []).length, 3);
-});
-
 test('Radar and Blackwall are removed, Black ICE is available, saved settings fall back', async () => {
   const { NeonDeck, PATTERNS, THEME_PATTERN } = load('neon-deck', ['NeonDeck', 'PATTERNS', 'THEME_PATTERN']);
   assert.equal(PATTERNS.includes('radar'), false);

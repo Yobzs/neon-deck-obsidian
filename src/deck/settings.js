@@ -35,15 +35,25 @@ class NeonSettingTab extends PluginSettingTab {
     new Setting(containerEl).setName('Open dashboard on startup').addToggle((t) => t.setValue(s.openDashboardOnStartup).onChange((v) => ((s.openDashboardOnStartup = v), save())));
 
     new Setting(containerEl).setName('Notes').setHeading();
-    new Setting(containerEl)
-      .setName('Core folder')
-      .setDesc('Tickets, time log, reviews, quick tasks, daily notes and templates live in here. Your own folders sit next to it.')
-      .addText((t) => t.setValue(s.coreFolder).onChange((v) => ((s.coreFolder = normalizePath(v.trim() || 'Core')), save())))
+    pathSetting(
+      new Setting(containerEl)
+        .setName('Core folder')
+        .setDesc('Tickets, time log, reviews, quick tasks, daily notes and templates live in here. Your own folders sit next to it. After a change, press the button to move the files.'),
+      s.coreFolder,
+      'Core',
+      (v) => {
+        if (v !== s.coreFolder) s.coreFrom = s.coreFrom || s.coreFolder;
+        s.coreFolder = v;
+        return save();
+      },
+    )
       .addExtraButton((b) => b.setIcon('folder-input').setTooltip('Move Neon files into this folder now').onClick(() => p.tidyIntoCore(true)));
-    new Setting(containerEl)
-      .setName('Weekly review folder')
-      .setDesc('Optional template: a note named Weekly Review in your templates folder with {{weekLine}} and {{weekNotes}}.')
-      .addText((t) => t.setValue(s.reviewFolder).onChange((v) => ((s.reviewFolder = v.trim() || 'Core/Reviews'), save())));
+    pathSetting(
+      new Setting(containerEl).setName('Weekly review folder').setDesc('Optional template: a note named Weekly Review in your templates folder with {{weekLine}} and {{weekNotes}}.'),
+      s.reviewFolder,
+      'Core/Reviews',
+      (v) => ((s.reviewFolder = v), save()),
+    );
     new Setting(containerEl)
       .setName('Excluded folders')
       .setDesc('Comma-separated. Ignored by stats and the graph.')
@@ -69,7 +79,7 @@ class NeonSettingTab extends PluginSettingTab {
 
     new Setting(containerEl).setName('Graph').setHeading();
     num(new Setting(containerEl).setName('Max notes').setDesc('The graph shows up to twice this many notes.'), 'graphMaxNodes', 20, 400);
-    new Setting(containerEl).setName('Bridge note folder').addText((t) => t.setValue(s.bridgeFolder).onChange((v) => ((s.bridgeFolder = v.trim()), save())));
+    pathSetting(new Setting(containerEl).setName('Bridge note folder'), s.bridgeFolder, 'Core/Bridges', (v) => ((s.bridgeFolder = v), save()));
     madeWith(containerEl, 'Neon Deck');
   }
 }

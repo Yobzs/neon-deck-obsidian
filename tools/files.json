@@ -3,6 +3,8 @@
   "manifest": "src/kernel/manifest.json",
   "shared": [
     "src/shared/shared.js",
+    "src/shared/modals.js",
+    "src/shared/files.js",
     "src/shared/categories.js"
   ],
   "kernel": [
@@ -37,6 +39,8 @@
         "src/deck/settings.js",
         "src/deck/plugin.js",
         "src/deck/workspace.js",
+        "src/deck/core-folder.js",
+        "src/deck/weekly-review.js",
         "src/deck/files.js"
       ],
       "css": [
@@ -114,10 +118,13 @@
         "src/tickets/settings.js",
         "src/tickets/plugin.js",
         "src/tickets/widget-reminders.js",
-        "src/tickets/export-templates.js",
+        "src/tickets/export-ticket.js",
+        "src/tickets/templates.js",
+        "src/tickets/create.js",
         "src/tickets/template-export.js",
         "src/tickets/filing.js",
         "src/tickets/actions.js",
+        "src/tickets/steps.js",
         "src/tickets/model.js"
       ],
       "css": [

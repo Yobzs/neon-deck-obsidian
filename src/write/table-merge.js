@@ -25,7 +25,8 @@ function mergeTable(table) {
 }
 /** Line with the table cell at `ch` turned into "<" (or back to empty). */
 function toggleMergeCell(line, ch) {
-  const bars = [...line].map((c, i) => (c === '|' && line[i - 1] !== '\\' ? i : -1)).filter((i) => i >= 0);
+  const bars = []; // string offsets, not characters: an emoji counts as two
+  for (let i = 0; i < line.length; i++) if (line[i] === '|' && line[i - 1] !== '\\') bars.push(i);
   const k = bars.findIndex((b, i) => b < ch && (bars[i + 1] ?? Infinity) >= ch);
   if (k < 0 || k >= bars.length - 1 || k === 0) return null; // outside the table, or the first cell (nothing on its left)
   const cell = line.slice(bars[k] + 1, bars[k + 1]);

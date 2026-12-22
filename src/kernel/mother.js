@@ -7,6 +7,16 @@
 const KEEP_DIR = 'neon-deck-data';
 const KERNEL_FILE = 'modules.json'; // { off: { 'neon-time': true }, starting: bool, safe: bool }
 
+/** Whole, readable JSON object? (a data file cut off halfway is not) */
+function isJson(text) {
+  try {
+    const v = JSON.parse(text);
+    return !!v && typeof v === 'object';
+  } catch (e) {
+    return false;
+  }
+}
+
 class NeonMother extends Plugin {
   async onload() {
     this.modules = new Map(); // id -> running child plugin
@@ -136,10 +146,19 @@ class NeonMother extends Plugin {
     const fs = this.app.vault.adapter;
     if (!(await fs.exists(dir))) await fs.mkdir(dir);
     const file = `${dir}/data.json`;
-    if (await fs.exists(file)) return this.keepData(id, await fs.read(file));
+    if (await fs.exists(file)) {
+      const text = await fs.read(file);
+      if (isJson(text)) return this.keepData(id, text);
+      // damaged (e.g. cut off by a crash): never copy it over the good copy; set it aside for a look
+      await fs.write(`${dir}/data.damaged.json`, text);
+      await fs.remove(file);
+    }
     if (await fs.exists(this.keepPath(id))) {
-      await fs.write(file, await fs.read(this.keepPath(id)));
-      console.info(`Neon Deck: restored ${id} data from ${this.keepPath(id)}`);
+      const kept = await fs.read(this.keepPath(id));
+      if (isJson(kept)) {
+        await fs.write(file, kept);
+        new Notice(`Neon Deck: the saved data of ${id} was missing or damaged and was restored from its copy.`, 0);
+      }
       return;
     }
     if (id === 'neon-deck') return;

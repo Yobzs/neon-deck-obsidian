@@ -57,8 +57,8 @@ const DEFAULT_SETTINGS = {
   folderColors: {}, // folder path -> icon colour chosen by hand (beats the category colour)
   coreFolder: 'Core',
   coreTidied: false,
+  coreFrom: '', // the Core folder's name before it was changed in settings, until its files were moved
   reviewFolder: 'Core/Reviews',
-  inboxPath: 'Core/Inbox.md',
   bridgeFolder: 'Core/Bridges',
   excludeFolders: 'Core/Templates',
   cardsInSidebar: true,

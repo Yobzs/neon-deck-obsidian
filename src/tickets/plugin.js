@@ -91,7 +91,11 @@ class NeonTickets extends Plugin {
     this.templates = [];
     const tplChanged = debounce(() => this.loadTemplates(), 300, true);
     const inTpl = (path) => !!path && path.startsWith(this.templateDir() + '/');
-    for (const ev of ['create', 'modify', 'delete']) this.registerEvent(this.app.vault.on(ev, (f) => inTpl(f.path) && tplChanged()));
+    for (const ev of ['create', 'modify', 'delete']) this.registerEvent(this.app.vault.on(ev, (f) => {
+      if (!inTpl(f.path)) return;
+      if (ev === 'delete') this.tplDeleted = true; // on purpose: the kept copy may become empty too
+      tplChanged();
+    }));
     this.registerEvent(this.app.vault.on('rename', (f, old) => (inTpl(f.path) || inTpl(old)) && tplChanged()));
     this.app.workspace.onLayoutReady(() => {
       this.hookCore();
