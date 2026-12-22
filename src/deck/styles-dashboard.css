@@ -357,10 +357,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  scrollbar-width: thin;
+  overflow-y: auto; /* a low card scrolls: the tiles must not slide over the goals below them */
 }
 .nd-totals {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 0 auto;
   gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(min-content, 1fr);
@@ -498,12 +499,12 @@
   text-align: center;
 }
 .nd-act-tabs {
-  gap: 4px;
+  gap: 5px;
   flex-wrap: nowrap;
   margin-right: 6px;
 }
 .nd-act-tabs .nd-pill-btn {
-  padding: 3px 9px;
+  padding: 3px 7px; /* six weeks plus the month arrows fit a 470px card */
   font-size: 11px;
 }
 .nd-act-monthview {
