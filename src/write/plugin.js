@@ -143,6 +143,26 @@ class NeonWrite extends Plugin {
         ed.setCursor({ line: c.line, ch: Math.min(c.ch, next.length) }); // still in the cell, so the command can split it again
       },
     });
+    this.addCommand({
+      id: 'text-color',
+      name: 'Colour the selected text…',
+      editorCallback: (ed) => {
+        if (!ed.somethingSelected()) return new Notice('Select the text to colour first');
+        const r = caretRect(ed);
+        const doc = ed.cm.dom.ownerDocument;
+        colorMenu(ed, r ? { x: r.left, y: r.bottom + 6 } : { x: 200, y: 200 }, doc);
+      },
+    });
+    this.addCommand({
+      id: 'toggle-umlauts',
+      name: 'Turn umlaut correction (ae → ä) on / off',
+      callback: async () => {
+        this.settings.umlauts = !this.settings.umlauts;
+        await this.saveSettings();
+        new Notice(this.settings.umlauts ? 'ae, oe, ue become ä, ö, ü' : 'Umlaut correction is off');
+      },
+    });
+    if (cmView) this.registerEditorExtension(this.umlautExtension());
     this.addCommand({ id: 'insert-divider', name: 'Insert divider', editorCallback: (ed) => insertDivider(ed) });
     this.addCommand({ id: 'make-subtitle', name: 'Make sub-title (toggle)', editorCallback: (ed) => toggleSubtitle(ed) });
     this.addCommand({ id: 'insert-page-break', name: 'Insert page break (PDF)', editorCallback: (ed) => insertPageBreak(ed) });

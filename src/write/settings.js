@@ -11,7 +11,11 @@ class NeonWriteSettingTab extends PluginSettingTab {
     containerEl.empty();
     containerEl.addClass('nd-settings');
     new Setting(containerEl).setName('Slash menu').setDesc('Type / at the start of a line or after a space: table, headings, lists, callout, code, divider, date.').addToggle((t) => t.setValue(s.slashMenu).onChange((v) => ((s.slashMenu = v), p.saveSettings())));
-    new Setting(containerEl).setName('Toolbar on selected text').setDesc('Bold, italic, strikethrough, highlight, code, link, heading and callout.').addToggle((t) => t.setValue(s.toolbar).onChange((v) => ((s.toolbar = v), p.saveSettings(), p.toolbar && p.toolbar.hide())));
+    new Setting(containerEl).setName('Toolbar on selected text').setDesc('Bold, italic, strikethrough, highlight, code, link, text colour, heading and callout.').addToggle((t) => t.setValue(s.toolbar).onChange((v) => ((s.toolbar = v), p.saveSettings(), p.toolbar && p.toolbar.hide())));
+    new Setting(containerEl)
+      .setName('German umlauts')
+      .setDesc('While you type, ae, oe and ue become ä, ö and ü when a word is finished. Words like neue, Steuer, aktuell or value stay, and so do code, links, tags and properties. Ctrl+Z right after brings a word back.')
+      .addToggle((t) => t.setValue(s.umlauts).onChange((v) => ((s.umlauts = v), p.saveSettings())));
     new Setting(containerEl)
       .setName('Move new images to Core/Images')
       .setDesc('New images (.png, .jpg, .gif, .webp, .svg, .bmp, .avif) (pasted, dragged or copied in) move to the Images folder inside your Core folder. Links to them keep working.')

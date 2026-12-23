@@ -76,7 +76,7 @@
 .nd-graph-empty.is-visible { display: flex; }
 .nd-graph-empty-art {
   font: 700 40px var(--nd-font-display);
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
   letter-spacing: 0.2em;
 }
 .nd-graph-panel {
@@ -223,7 +223,7 @@
   background: color-mix(in srgb, var(--topic) 22%, transparent);
   border: 1px solid var(--topic);
 }
-.nd-gap-x { color: var(--nd-accent); font-size: 16px; }
+.nd-gap-x { color: var(--nd-accent-ink); font-size: 16px; }
 .nd-gap-q { font-size: 13px; font-style: italic; }
 .nd-gap-meta { font-size: 12px; color: var(--text-faint); }
 .nd-gap-actions { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -35,7 +35,7 @@
   font-size: 18px;
 }
 .ng-stat.is-accent .nd-tile-value {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .ng-panel.nd-card,
 .ng-panel .nd-card-body {

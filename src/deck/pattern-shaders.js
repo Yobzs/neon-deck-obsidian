@@ -2,7 +2,7 @@
    Each entry: glsl = its functions, a = the GLSL expression for this pixel's strength (0..1), using
    p (page px, scrolls with the view), px (view px, fixed), ph (40 s loop phase, the pre-2.5 patterns) and
    t (seconds, never loops; wrapped hourly). dots: drawn as a halftone dot grid; boost: extra strength between cards (thin-line patterns, like Black ICE). ---- */
-const MAX_RECTS = 24;
+const MAX_RECTS = 64; // cards on screen that get a cut-out; the shader stops at the real number
 const PAT_VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const PAT_HEAD = `precision highp float;
 uniform vec2 uRes;uniform vec2 uView;uniform float uDpr;uniform float uOff;uniform float uT;uniform float uS;uniform vec3 uCol;uniform vec3 uMouse;
@@ -26,6 +26,7 @@ const PAT_DOTS = `float dots(vec2 p,float ph){
 }`;
 const PAT_GLSL = {
   damascus: { a: 'dots(p,ph)', dots: true, glsl: `
+// lines of a height map, at least 3 px to each side: thinner ones fall between the dots and crumble where they run close
 float damascus(vec2 c,float ph){
   // folded: one slow smooth field bends the layers (calm like Topo, no fine noise)
   float f=sin(c.x/240.+.5*sin(ph))+.8*sin(c.y/190.-c.x/430.+.4*cos(ph))+.45*sin((c.x-c.y)/130.+ph);
@@ -33,9 +34,11 @@ float damascus(vec2 c,float ph){
   float t=sin(c.x/115.+f*1.6)*sin(c.y/145.-f);
   // stacked layers along y; ph/PI drifts exactly 2 layers per loop, so the loop is seamless
   float w=c.y/44.+f*2.6+t*1.3+ph/PI;
-  return 1.-smoothstep(.02,.11,abs(fract(w)-.5));
+  return w;
 }
-float field(vec2 c,float ph){return damascus(c,ph)*(1.+.45*wave(c,uS,14.));}` },
+float field(vec2 c,float ph){
+  float w=damascus(c,ph);float k=3.*length(vec2(damascus(c+vec2(1.,0.),ph)-w,damascus(c+vec2(0.,1.),ph)-w));
+  return (1.-smoothstep(.02,max(.11,min(k*1.6,.34)),abs(fract(w)-.5)))*(1.+.45*wave(c,uS,14.));}` },
   meteorite: { a: 'dots(p,ph)', dots: true, glsl: `
 uniform vec4 uSeeds[16];uniform vec4 uSeeds2[16];
 float lam(vec2 p,float ang,float per,float wt,float off,float ph){
@@ -66,12 +69,13 @@ float field(vec2 c,float ph){return meteorite(c,ph)*(1.+.5*wave(c,uS,16.));}` },
   topo: { a: 'dots(p,ph)', dots: true, glsl: `
 float topo(vec2 c,float ph){
   float n=sin(c.x/210.+sin(c.y/170.)*1.3+.4*sin(ph))+sin(c.y/150.-c.x/330.+.3*cos(ph))+.6*sin((c.x+c.y)/95.+ph)+.5*sin(c.x/57.-c.y/83.);
-  float d=abs(fract(n*2.2)-.5);
-  return 1.-smoothstep(.0,.07,d);
+  return n*2.2;
 }
 // a pulse ripples outward along the contours from a slowly drifting centre
 float field(vec2 c,float ph){vec2 o=vec2(700.+320.*sin(uS*.05),520.+220.*cos(uS*.037));float rp=mod(uS*80.,1800.);
-  return min(1.4,topo(c,ph)*(1.+.9*exp(-sq((length(c-o)-rp)/90.))));}` },
+  float n=topo(c,ph);float k=3.*length(vec2(topo(c+vec2(1.,0.),ph)-n,topo(c+vec2(0.,1.),ph)-n)); // as in Damascus
+  float l=1.-smoothstep(0.,max(.07,min(k*1.6,.34)),abs(fract(n)-.5));
+  return min(1.4,l*(1.+.9*exp(-sq((length(c-o)-rp)/90.))));}` },
   prism: { a: 'dots(p,ph)', dots: true, glsl: `
 float prism(vec2 c,float ph){
   // three layers of isometric cubes, near (big, bright, fast) to far; the first cube hit hides the ones behind
@@ -237,7 +241,7 @@ float trace(vec2 p,float t,float i){
   float y=y0+sin(p.x*k-t*sp)*env;float y2=y0+sin((p.x+1.)*k-t*sp)*env;
   float d=abs(p.y-y)/sqrt(1.+(y2-y)*(y2-y));
   float base=lineAA(abs(p.y-y0),.4)*step(.5,fract(p.x/8.))*.35;
-  return max(lineAA(d,.5)*(.35+.65*smoothstep(6.,30.,env)),base);
+  return max(lineAA(d,.9)*(.6+.4*smoothstep(6.,30.,env)),base);
 }
 float signal(vec2 p,float t){float a=0.;for(int i=0;i<4;i++)a=max(a,trace(p,t,float(i)));return a*smoothstep(0.,180.,p.x)*smoothstep(0.,180.,uView.x-p.x);}` },
   sparkle: { a: 'sparkle(p,t)', boost: 2.6, glsl: `
@@ -301,8 +305,8 @@ float orbits(vec2 p,float t){
 // SONAR: two off-screen emitters send rings that fade out; a slow sweep with a soft trail; range ticks
 float sonar1(vec2 p,vec2 c,float t,float sd){
   vec2 d=p-c;float r=length(d);float a=0.;
-  for(int k=0;k<3;k++){float rk=fract(t*.025+float(k)/3.+sd)*1100.;a=max(a,lineAA(abs(r-rk),.6)*(1.-rk/1100.));}
-  float sw=mod(atan(d.y,d.x)-t*.12-sd*6.,6.2832);float trail=exp(-sw*5.)*.35*(1.-smoothstep(200.,1000.,r));
+  for(int k=0;k<3;k++){float rk=fract(t*.025+float(k)/3.+sd)*1100.;a=max(a,lineAA(abs(r-rk),1.)*(1.-.75*rk/1100.)*smoothstep(1100.,900.,rk));}
+  float sw=mod(atan(d.y,d.x)-t*.12-sd*6.,6.2832);float trail=exp(-sw*5.)*.55*(1.-smoothstep(200.,1000.,r));
   float ticks=lineAA(sw*r,.6)*.5*(1.-smoothstep(300.,1100.,r));
   return max(max(a,trail),ticks);
 }

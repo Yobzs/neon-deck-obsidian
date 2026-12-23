@@ -176,10 +176,12 @@
         "src/write/table-picker.js",
         "src/write/flashcard-modal.js",
         "src/write/slash-menu.js",
+        "src/write/text-color.js",
         "src/write/toolbar.js",
         "src/write/settings.js",
         "src/write/plugin.js",
-        "src/write/table-resize.js"
+        "src/write/table-resize.js",
+        "src/write/umlauts.js"
       ],
       "css": [
         "src/write/styles.css"

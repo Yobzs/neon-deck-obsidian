@@ -11,6 +11,7 @@ const NW_DEFAULTS = {
   themeFonts: true,
   styledTables: true,
   moveImages: true,
+  umlauts: false, // ae, oe, ue -> ä, ö, ü while typing (issue 96)
   notePattern: true,
   limeDividers: true, // --- dividers as a lime dotted line (item 27)
   patternOpacity: 35, // percent of the dashboard pattern's strength (already faint by design)

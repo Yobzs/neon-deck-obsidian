@@ -14,7 +14,7 @@
   margin-top: 0;
 }
 .nt-group.is-overdue {
-  color: var(--nd-accent, var(--text-error));
+  color: var(--nd-accent-ink, var(--text-error));
 }
 .nt-task {
   display: flex;
@@ -69,7 +69,7 @@
   color: var(--nd-muted, var(--text-muted));
 }
 .nt-due.is-overdue {
-  color: var(--nd-accent, var(--text-error));
+  color: var(--nd-accent-ink, var(--text-error));
 }
 .nt-due.is-today {
   color: var(--nd-go-ink, var(--nd-go, var(--interactive-accent)));
@@ -103,7 +103,7 @@
   top: 50%;
   transform: translateY(-52%);
   font: 700 17px/1 var(--nd-font-display, var(--font-interface));
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
   pointer-events: none;
   transition: transform var(--nd-fast, 150ms) ease;
 }
@@ -178,7 +178,7 @@
   cursor: pointer;
 }
 .nt-del:hover {
-  color: var(--nd-accent, var(--text-error));
+  color: var(--nd-accent-ink, var(--text-error));
 }
 .nt-del svg {
   width: 13px;
@@ -461,7 +461,7 @@ body:not(.nd-themed) .nd-empty {
   cursor: pointer;
 }
 .nt-head-link .nd-card-titles:hover .nd-card-title {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .nt-task.is-left-over .nt-text {
   color: var(--nt-late);

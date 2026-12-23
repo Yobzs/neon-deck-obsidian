@@ -126,7 +126,7 @@
 .nd-look-ico svg {
   width: 14px;
   height: 14px;
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .nd-look-dot {
   width: 8px;
@@ -170,10 +170,10 @@
   color: var(--nd-text);
 }
 .nd-ticker-item.is-me {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .nd-ticker-star {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
   margin: 0 14px;
 }
 /* grid */
@@ -230,7 +230,7 @@
   width: 30px;
   height: 30px;
   border-radius: 11px;
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
   background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--nd-accent) 32%, transparent), color-mix(in srgb, var(--nd-accent) 9%, transparent));
   border: 1px solid color-mix(in srgb, var(--nd-accent) 35%, transparent);
   box-shadow: none; /* glows only on hover (item 22) */
@@ -262,7 +262,7 @@
 }
 .nd-card-badge {
   font: 700 11px var(--nd-mono);
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
   background: color-mix(in srgb, var(--nd-accent) 15%, transparent);
   border-radius: 999px;
   padding: 2px 8px;
@@ -279,7 +279,7 @@
 .nd-card-actions .nd-icon-btn {
   width: 28px;
   height: 28px;
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .nd-card-body {
   flex: 1;

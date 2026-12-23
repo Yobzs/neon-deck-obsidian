@@ -64,7 +64,7 @@
   white-space: nowrap;
 }
 .tm-donut-l.is-over {
-  color: var(--nd-cat-over, var(--nd-warn));
+  color: color-mix(in srgb, var(--nd-cat-over, var(--nd-warn)) 60%, var(--nd-text));
 }
 /* legend */
 .tm-legend {
@@ -81,7 +81,7 @@
   font-size: 12.5px;
 }
 .tm-leg.is-zero {
-  opacity: 0.45;
+  opacity: 0.7;
 }
 .tm-leg-dot {
   flex: none;
@@ -100,7 +100,7 @@
   color: var(--nd-text);
 }
 .tm-leg.is-over .tm-leg-v {
-  color: var(--nd-cat-over, var(--nd-warn));
+  color: color-mix(in srgb, var(--nd-cat-over, var(--nd-warn)) 60%, var(--nd-text));
 }
 /* dashboard widget */
 .nd-card-body.tm-widget {
@@ -247,7 +247,7 @@
   color: var(--nd-muted);
 }
 .tm-bal.is-over .tm-bal-v {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tm-bal.is-under .tm-bal-v {
 }
@@ -474,7 +474,7 @@
 }
 .tm-del {
   margin-right: auto;
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tm-wrap-top {
   display: flex;
@@ -498,7 +498,7 @@
   font: 700 17px var(--nd-font-display);
 }
 .tm-fact.is-over .tm-fact-v {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tm-fact-l {
   font-size: 12px;
@@ -677,5 +677,5 @@ body:not(.nd-themed) {
   box-shadow: 0 0 16px -4px color-mix(in srgb, var(--nd-accent) 55%, transparent);
 }
 .tm-bal.is-under .tm-bal-v {
-  color: color-mix(in srgb, var(--nd-accent) 55%, var(--nd-muted));
+  color: var(--nd-muted);
 }

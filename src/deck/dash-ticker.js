@@ -122,7 +122,7 @@ Object.assign(DashboardView.prototype, {
       } catch (e) {
         console.error('Neon Deck totals', e);
       }
-      tile([Math.round(weekMin), (x) => fmtMin(Math.round(x))], 'worked this week', 'var(--nd-accent)', `${fmtMin(Math.round(monthMin))} in ${month}${bal ? ` · ${bal > 0 ? '+' : ''}${fmtMin(bal)} balance` : ''}`, `Time tracked in Neon Time this week (week ${now.isoWeek()}, from Monday), automatic and manual`);
+      tile([Math.round(weekMin), (x) => fmtMin(Math.round(x))], 'worked this week', 'var(--nd-accent-ink)', `${fmtMin(Math.round(monthMin))} in ${month}${bal ? ` · ${bal > 0 ? '+' : ''}${fmtMin(bal)} balance` : ''}`, `Time tracked in Neon Time this week (week ${now.isoWeek()}, from Monday), automatic and manual`);
       tile(worked, worked === 1 ? 'day worked' : 'days worked', 'var(--nd-info)', null, 'Days with tracked time');
       tile(tasks, 'tasks done', 'var(--nd-go-ink)', `${tasksMonth} in ${month}`, 'Tasks ticked since Neon Time started counting');
     } else {

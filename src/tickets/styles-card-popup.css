@@ -59,7 +59,7 @@
   box-shadow: 0 0 10px color-mix(in srgb, var(--nd-go) 50%, transparent);
 }
 .tk-card .tk-log.is-latest .tk-log-at {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tk-card .tk-done {
   box-shadow: 0 0 22px color-mix(in srgb, var(--nd-go) 45%, transparent);

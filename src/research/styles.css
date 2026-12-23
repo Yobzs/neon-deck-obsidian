@@ -93,7 +93,7 @@
   color: var(--nd-faint, var(--text-faint));
 }
 .nr-folder-ico {
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
 }
 .nr-note-ico {
   color: var(--nd-info, var(--text-muted));
@@ -137,7 +137,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   font-weight: 600;
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
   border: 1px solid color-mix(in srgb, var(--nd-accent, var(--interactive-accent)) 45%, transparent);
 }
 .nr-row-acts {
@@ -236,7 +236,7 @@
   text-align: right;
 }
 .nr-pick-due.has-due {
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
   font-weight: 600;
 }
 
@@ -484,10 +484,10 @@
 .cm-embed-block:has(.block-language-neon-cards) { display: none !important; }
 .view-action.nr-card-btn {
   display: inline-flex; align-items: center; gap: 3px; width: auto; padding-inline: 6px;
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
 }
 .view-action.nr-card-btn:hover, .view-action.nr-card-btn:focus-visible {
-  color: var(--nd-accent, var(--interactive-accent)); background: color-mix(in srgb, var(--nd-accent, var(--interactive-accent)) 16%, transparent);
+  color: var(--nd-accent-ink, var(--interactive-accent)); background: color-mix(in srgb, var(--nd-accent, var(--interactive-accent)) 16%, transparent);
 }
 .nr-card-btn-n { font-size: var(--font-ui-smaller); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nr-card-btn-n:empty { display: none; }

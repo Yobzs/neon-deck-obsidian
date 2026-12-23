@@ -111,7 +111,7 @@
   width: 26px;
   height: 26px;
   border-radius: 7px;
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
   background: color-mix(in srgb, var(--nd-accent, var(--interactive-accent)) 12%, transparent);
 }
 .nw-slash-ico svg {
@@ -198,12 +198,12 @@ body.nw-fonts.nd-themed .workspace-leaf-content[data-type='markdown'] {
   --h5-font: var(--nd-font-ui);
   --h6-font: var(--nd-font-ui);
   /* titles take the theme's primary (accent) and secondary colours, alternating by level */
-  --inline-title-color: var(--nd-accent);
-  --h1-color: var(--nd-accent);
+  --inline-title-color: var(--nd-accent-ink);
+  --h1-color: var(--nd-accent-ink);
   --h2-color: var(--nd-go-ink, var(--nd-go));
-  --h3-color: var(--nd-accent);
+  --h3-color: var(--nd-accent-ink);
   --h4-color: var(--nd-go-ink, var(--nd-go));
-  --h5-color: var(--nd-accent);
+  --h5-color: var(--nd-accent-ink);
   --h6-color: var(--nd-go-ink, var(--nd-go));
 }
 /* Phosphor is a terminal look: monospace body text too */
@@ -455,7 +455,7 @@ body.nw-fonts.nd-themed .print {
 /* ---- merged table cells (item 36): the wide title row above the column headers ---- */
 .markdown-rendered table tr.nw-title-row > * {
   font: 700 1.25em var(--nd-font-display, var(--font-interface));
-  color: var(--nd-accent, var(--text-accent));
+  color: var(--nd-accent-ink, var(--text-accent));
   text-align: left;
   background: color-mix(in srgb, var(--nd-accent, var(--text-accent)) 9%, transparent);
   padding-top: 10px;
@@ -511,7 +511,7 @@ body.nw-fonts.nd-themed .print {
 }
 .nw-fc-ico {
   display: inline-flex;
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
 }
 .nw-fc-preview {
   display: grid;
@@ -539,7 +539,7 @@ body.nw-fonts.nd-themed .print {
   left: 12px;
   font: 600 10px var(--nd-mono, var(--font-monospace));
   letter-spacing: 0.14em;
-  color: var(--nd-accent, var(--interactive-accent));
+  color: var(--nd-accent-ink, var(--interactive-accent));
 }
 .nw-fc-side.is-a .nw-fc-tag {
   color: var(--nd-muted, var(--text-muted));
@@ -697,4 +697,10 @@ body.nw-col-dragging,
 body.nw-col-dragging * {
   cursor: col-resize !important;
   user-select: none;
+}
+
+/* ---- text colours: the dots in the menu ---- */
+.nw-color-dot svg {
+  fill: var(--dot);
+  color: var(--dot);
 }

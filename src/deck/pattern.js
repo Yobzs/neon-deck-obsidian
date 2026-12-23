@@ -128,6 +128,18 @@ class PatternLayer {
         this.dirty = true;
         this.kick();
       });
+    // a graphics driver reset (sleep, driver update) empties the canvas and its programs: build them again when it is back
+    this.onLost = (e) => e.preventDefault();
+    this.onRestored = () => {
+      this.progs.clear();
+      this.used = null;
+      this.setup();
+      this.kick();
+    };
+    if (this.canvas) {
+      this.canvas.addEventListener('webglcontextlost', this.onLost);
+      this.canvas.addEventListener('webglcontextrestored', this.onRestored);
+    }
     this.unsub = plugin.onLook(() => {
       this.dirty = true;
       this.kick();
@@ -264,6 +276,7 @@ class PatternLayer {
     }
     if (!lk.on) return;
     const gl = this.gl;
+    if (gl.isContextLost()) return; // onRestored draws again
     const dpr = Math.min(this.win.devicePixelRatio || 1, 1.5);
     const W = this.host.clientWidth;
     const H = this.host.clientHeight;
@@ -334,7 +347,11 @@ class PatternLayer {
     if (this.onMove) this.host.removeEventListener('mousemove', this.onMove);
     if (this.onLeave) this.host.removeEventListener('mouseleave', this.onLeave);
     if (this.unsub) this.unsub();
-    if (this.canvas) this.canvas.remove();
+    if (this.canvas) {
+      this.canvas.removeEventListener('webglcontextlost', this.onLost);
+      this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
+      this.canvas.remove();
+    }
     if (this.gl && this.canvas && !this.gl.isContextLost() && PAT_POOL.length < PAT_POOL_MAX) PAT_POOL.push({ canvas: this.canvas, gl: this.gl, buf: this.buf, progs: this.progs });
     else if (this.gl) {
       const ext = this.gl.getExtension('WEBGL_lose_context');

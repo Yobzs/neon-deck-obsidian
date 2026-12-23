@@ -70,7 +70,7 @@ button.tk-id {
 .tk-plus.is-hot {
   border-style: solid;
   border-color: var(--nd-accent);
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tk-plus .nd-ico svg {
   width: 13px;
@@ -133,7 +133,6 @@ button.tk-id {
 .tk-status .s-in-progress { --pill-accent: var(--nd-accent); }
 .tk-status .s-waiting { --pill-accent: var(--nd-warn); }
 .tk-status .s-done { --pill-accent: var(--nd-go); }
-.tk-status .s-done.is-on { color: var(--nd-on-go); }
 .tk-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -171,7 +170,7 @@ button.tk-id {
 .tk-tile.p-urgent .tk-tile-v,
 .tk-tile.p-high .tk-tile-v,
 .tk-tile.is-late .tk-tile-v {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tk-tile.p-low .tk-tile-v {
   color: var(--nd-muted);
@@ -197,7 +196,7 @@ button.tk-id {
   color: var(--nd-muted);
 }
 .tk-wait-fu.is-due {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
   font-weight: 600;
 }
 .tk-sec {
@@ -366,7 +365,7 @@ button.tk-id {
   font-weight: 500;
 }
 .tk-req {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tk-opt {
   color: var(--nd-faint);
@@ -423,7 +422,7 @@ button.tk-id {
   cursor: pointer;
 }
 .tk-step-x:hover {
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .tk-step-x svg {
   width: 13px;

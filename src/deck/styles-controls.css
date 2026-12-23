@@ -69,7 +69,7 @@
 }
 .nd-icon-btn.is-active {
   border-color: var(--nd-accent);
-  color: var(--nd-accent);
+  color: var(--nd-accent-ink);
 }
 .nd-kbd {
   font: 600 10px var(--nd-mono);
@@ -143,6 +143,12 @@ textarea.nd-input {
   border-color: var(--pill-accent);
   color: var(--nd-on-accent);
   box-shadow: 0 0 14px -4px color-mix(in srgb, var(--pill-accent) 60%, transparent);
+}
+/* a pill filled with any colour (category, status) gets black or white text, whichever reads on it */
+@supports (color: oklch(from red l c h)) {
+  .nd-pill-btn.is-on {
+    color: oklch(from var(--pill-accent) clamp(0.14, (0.6 - l) * 1000, 1) 0 0);
+  }
 }
 .nd-pill-btn .nd-ico svg {
   width: 13px;

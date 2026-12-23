@@ -70,7 +70,7 @@ const ACTIVITY_STATS = [
     },
   },
   {
-    id: 'busiest', label: 'busiest weekday', accent: 'var(--nd-accent)', how: 'Weekday with the most tasks, tickets, time entries and notes this month.',
+    id: 'busiest', label: 'busiest weekday', accent: 'var(--nd-accent-ink)', how: 'Weekday with the most tasks, tickets, time entries and notes this month.',
     get(days, month) {
       const by = [0, 0, 0, 0, 0, 0, 0];
       for (const [k, x] of days) if (moment(k).isSame(month, 'month')) by[moment(k).isoWeekday() - 1] += actCount(x);

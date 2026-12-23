@@ -6,6 +6,7 @@ const TOOLBAR = [
   { icon: 'highlighter', title: 'Highlight', run: (ed) => toggleWrap(ed, '==') },
   { icon: 'code', title: 'Inline code', run: (ed) => toggleWrap(ed, '`') },
   { icon: 'link', title: 'Link to note', run: (ed) => toggleWrap(ed, '[[', ']]') },
+  { icon: 'palette', title: 'Text colour', run: (ed, btn) => { const r = btn.getBoundingClientRect(); colorMenu(ed, { x: r.left, y: r.bottom + 6 }, btn.ownerDocument); } },
   { sep: true },
   { icon: 'heading', title: 'Heading (H1 → H2 → H3 → none)', run: (ed) => cycleHeading(ed) },
   { icon: 'heading-4', title: 'Sub-title (small heading; again to remove)', run: (ed) => toggleSubtitle(ed) },
@@ -28,7 +29,7 @@ class SelectionToolbar {
         e.preventDefault();
         const ed = this.editor();
         if (!ed) return;
-        b.run(ed);
+        b.run(ed, btn);
         window.setTimeout(() => this.update(), 0);
       });
     }

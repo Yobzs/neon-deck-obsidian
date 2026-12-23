@@ -53,3 +53,20 @@ test('one pattern clock for every view: real speed with many views, no jump afte
   tickPatternClock(60000); // nothing animated for a minute
   assert.equal(PAT_CLOCK.secs, before);
 });
+
+test('every theme is readable: text, muted, faint, link and accent text at 4.5:1 on all four backgrounds', () => {
+  const lum = (h) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  for (const t of D.THEMES)
+    for (const mode of ['dark', 'light']) {
+      const block = css.match(new RegExp(`body\\.nd-theme-${t}\\.theme-${mode}\\s*\\{([^}]*)\\}`))[1];
+      const v = Object.fromEntries([...block.matchAll(/--nd-([\w-]+):\s*(#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
+      v['accent-ink'] = v['accent-ink'] || v.accent;
+      for (const k of ['text', 'muted', 'faint', 'link', 'info', 'warn', 'accent-ink'])
+        for (const bg of ['bg', 'bg2', 'surface', 'surface2']) assert.ok(ratio(v[k], v[bg]) >= 4.45, `${t} ${mode}: --nd-${k} on --nd-${bg} is ${ratio(v[k], v[bg]).toFixed(2)}`);
+      assert.ok(ratio(v['on-accent'], v.accent) >= 4, `${t} ${mode}: text on accent`);
+    }
+});
